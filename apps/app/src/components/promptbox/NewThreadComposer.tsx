@@ -48,6 +48,7 @@ import type {
   PluginEnvironmentProviderInputsChange,
 } from "@get-bb/plugin-sdk";
 import type {
+  CreateThreadEnvironmentArgs,
   CreateExecutionInputSources,
   SidebarBootstrapResponse,
   SystemEnvironmentProvider,
@@ -962,6 +963,29 @@ export function NewThreadComposer({
   const { providers: machineProviders } = useSystemMachineProviders();
   const pluginList = usePluginShellSummary();
 
+  const projectDefaultEnvironment = isProjectless
+    ? null
+    : (currentProject?.defaultEnvironment ?? null);
+  const projectDefaultEnvironmentProviderId =
+    projectDefaultEnvironment?.environmentProviderId ?? null;
+  const projectDefaultEnvironmentInputs =
+    projectDefaultEnvironment?.inputs ?? null;
+  const seedEnvironment = useMemo(
+    (): CreateThreadEnvironmentArgs | undefined =>
+      seed?.environment ??
+      (projectDefaultEnvironmentProviderId === null
+        ? undefined
+        : {
+            type: "provider",
+            environmentProviderId: projectDefaultEnvironmentProviderId,
+            inputs: projectDefaultEnvironmentInputs,
+          }),
+    [
+      projectDefaultEnvironmentInputs,
+      projectDefaultEnvironmentProviderId,
+      seed?.environment,
+    ],
+  );
   const seedSignature = JSON.stringify([
     projectId,
     resetKey ?? null,
@@ -970,9 +994,8 @@ export function NewThreadComposer({
     seed?.reasoningLevel ?? null,
     seed?.serviceTier ?? null,
     seed?.permissionMode ?? null,
-    seed?.environment ?? null,
+    seedEnvironment ?? null,
   ]);
-  const seedEnvironment = seed?.environment;
   const environmentSeed = useMemo(
     () =>
       seedEnvironment === undefined
@@ -1133,6 +1156,7 @@ export function NewThreadComposer({
         isProjectless,
         knownHostIds,
         primaryHostId,
+        projectDefaultEnvironmentProviderId,
         projectSources,
         reuseThreadOptions,
         reuseThreadOptionsLoading,
@@ -1164,6 +1188,7 @@ export function NewThreadComposer({
       isProjectless,
       knownHostIds,
       primaryHostId,
+      projectDefaultEnvironmentProviderId,
       projectSources,
       resolveProviderSelection,
       reuseThreadOptions,
@@ -1197,21 +1222,38 @@ export function NewThreadComposer({
       seed?.model === undefined ||
       seed?.reasoningLevel === undefined ||
       seed?.permissionMode === undefined);
+  const configuredDefault =
+    currentProject?.defaultModel !== undefined &&
+    currentProject.defaultModel !== null &&
+    (seed?.providerId === undefined ||
+      seed.providerId === currentProject.defaultModel.providerId)
+      ? currentProject.defaultModel
+      : null;
   const creationOptions = useThreadCreationOptions({
     scope: selectionScope,
     preferenceProjectId: projectId,
     catalogProjectId: isProjectless ? undefined : projectId,
     resetKey: `${projectId}\0${seedSignature}`,
     resolveProviderRouting,
-    initialProviderId: seed?.providerId ?? projectDefaults?.providerId,
+    initialProviderId:
+      seed?.providerId ??
+      configuredDefault?.providerId ??
+      projectDefaults?.providerId,
     preferReadyProviderWhenUnset:
-      preferReadyProviderWhenUnset && projectDefaults === null,
-    initialModel: seed?.model ?? projectDefaults?.model,
+      preferReadyProviderWhenUnset &&
+      projectDefaults === null &&
+      configuredDefault === null,
+    initialModel:
+      seed?.model ?? configuredDefault?.model ?? projectDefaults?.model,
     initialServiceTier: seed?.serviceTier ?? projectDefaults?.serviceTier,
     initialReasoningLevel:
-      seed?.reasoningLevel ?? projectDefaults?.reasoningLevel,
+      seed?.reasoningLevel ??
+      configuredDefault?.reasoningLevel ??
+      projectDefaults?.reasoningLevel,
     initialPermissionMode:
-      seed?.permissionMode ?? projectDefaults?.permissionMode,
+      seed?.permissionMode ??
+      currentProject?.defaultPermissionMode ??
+      projectDefaults?.permissionMode,
     initialEnvironmentSelectionValue: environmentSeed?.selectionValue,
   });
   const {
@@ -1382,6 +1424,7 @@ export function NewThreadComposer({
         isProjectless,
         knownHostIds,
         primaryHostId,
+        projectDefaultEnvironmentProviderId,
         projectSources,
         reuseThreadOptions,
         reuseThreadOptionsLoading,
@@ -1393,6 +1436,7 @@ export function NewThreadComposer({
       isProjectless,
       knownHostIds,
       primaryHostId,
+      projectDefaultEnvironmentProviderId,
       projectSources,
       reuseThreadOptions,
       reuseThreadOptionsLoading,
