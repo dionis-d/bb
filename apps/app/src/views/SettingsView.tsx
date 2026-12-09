@@ -78,6 +78,7 @@ import { MachinesSettingsSection } from "@/components/settings/MachinesSettingsS
 import { ProjectsSettingsSection } from "@/components/settings/ProjectsSettingsSection";
 import { ArchivedThreadsSettingsSection } from "@/components/settings/ArchivedThreadsSettingsSection";
 import { CliCommandSettingsSection } from "@/components/settings/CliCommandSettingsSection";
+import { ServerServiceSettingsSection } from "@/components/settings/ServerServiceSettingsSection";
 import { CliSkillsSettingsSection } from "@/components/settings/CliSkillsSettingsSection";
 import { MarketplacesSettingsSection } from "@/components/settings/MarketplacesSettingsSection";
 import { useUpdateGeneralSettings } from "@/hooks/mutations/settings-mutations";
@@ -1537,6 +1538,7 @@ export function SettingsView() {
           }
         />
         <CliCommandSettingsSection />
+        <ServerServiceSettingsSection />
         <CliSkillsSettingsSection />
         <VoiceInputSettingsSection />
         <PrivacySettingsSection
