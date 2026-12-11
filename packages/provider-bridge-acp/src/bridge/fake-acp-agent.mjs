@@ -1534,6 +1534,24 @@ async function handleMessage(message) {
         result: resumeIdOnly ? {} : configState(),
       });
       return;
+    case "qwen/control/session/branch":
+      if (
+        message.params.sessionId !== activeSessionId ||
+        message.params.atRecordId !== "record-7"
+      ) {
+        send({
+          jsonrpc: "2.0",
+          id: message.id,
+          error: { code: -32009, message: "branch_point_invalid" },
+        });
+      } else {
+        send({
+          jsonrpc: "2.0",
+          id: message.id,
+          result: { newSessionId: "branch-7" },
+        });
+      }
+      return;
     case "session/fork":
       if (!requireAuthenticated(message)) {
         return;

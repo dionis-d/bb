@@ -5530,6 +5530,70 @@ describe("acp bridge", () => {
     expect(agentMessageTexts()).toContain("selected-model:fake/strong");
   });
 
+  it.each(["record-7", "invalid"])(
+    "forks at checkpoint %s on the source agent",
+    async (checkpoint) => {
+      const requestLog = join(workspaceDir, "checkpoint.jsonl");
+      const launch = {
+        dialectId: "qwen-checkpoint",
+        envVars: {
+          FAKE_ACP_RESUME_SESSION: "1",
+          FAKE_ACP_REQUEST_LOG: requestLog,
+        },
+      };
+      const source = await startThread(launch);
+      const id = sendRequest("thread/fork", {
+        threadId: "target",
+        cwd: workspaceDir,
+        instructionMode: "append",
+        options: executionOptions({
+          providerOptions: launchProviderOptions(launch),
+        }),
+        sourceProviderThreadId: source.providerThreadId,
+        sourceProviderCheckpointId: checkpoint,
+      });
+      const response = await waitForResponse(id);
+      const methods = loggedAcpRequests(requestLog).map((r) => r.method);
+      expect(methods.filter((m) => m === "session/new")).toHaveLength(1);
+      expect(methods).not.toContain("session/fork");
+      if (checkpoint === "invalid") {
+        expect(response.error?.message).toContain("branch_point_invalid");
+        expect(methods).not.toContain("session/resume");
+      } else {
+        expect(providerThreadIdOf(response)).toBe("branch-7");
+        expect(methods).toContain("session/resume");
+      }
+    },
+  );
+
+  it("rejects a checkpoint fork from a missing source before creating a target session", async () => {
+    const requestLog = join(workspaceDir, "missing-source.jsonl");
+    const launch = {
+      dialectId: "qwen-checkpoint",
+      envVars: {
+        FAKE_ACP_RESUME_SESSION: "1",
+        FAKE_ACP_REQUEST_LOG: requestLog,
+      },
+    };
+    const id = sendRequest("thread/fork", {
+      threadId: "target",
+      cwd: workspaceDir,
+      instructionMode: "append",
+      options: executionOptions({
+        providerOptions: launchProviderOptions(launch),
+      }),
+      sourceProviderThreadId: "missing",
+      sourceProviderCheckpointId: "record-7",
+    });
+    expect((await waitForResponse(id)).error?.message).toContain(
+      "live idle source",
+    );
+    const methods = loggedAcpRequests(requestLog).map((r) => r.method);
+    expect(methods).not.toContain("qwen/control/session/branch");
+    expect(methods).not.toContain("session/new");
+    expect(notifications("thread/identity")).toEqual([]);
+  });
+
   it("rejects a checkpoint fork before session/fork", async () => {
     const forkLog = join(workspaceDir, "checkpoint-fork-params.json");
     const forkId = sendRequest("thread/fork", {

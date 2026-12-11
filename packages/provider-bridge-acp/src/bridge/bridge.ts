@@ -84,6 +84,7 @@ import {
   compactionOutcomeForEndTurn,
   grokContextUsageFromPromptResult,
   grokContextWindowSizeFromSessionModels,
+  explicitCheckpointFork,
   resolveAcpDialect,
   type AcpDialect,
   type AcpNativeQuestion,
@@ -2618,6 +2619,7 @@ type AcpSessionStartRequest =
       kind: "fork";
       params: AcpSessionParams;
       sourceProviderThreadId: string;
+      checkpointId?: string;
     };
 
 function fileCreatedSince(
@@ -2674,6 +2676,13 @@ async function startAgentSession(
   const bbThreadId = params.threadId;
 
   const existing = sessionsByBbThreadId.get(bbThreadId);
+  if (
+    existing &&
+    request.kind === "fork" &&
+    request.checkpointId !== undefined
+  ) {
+    throw new Error("Checkpoint fork requires a new target thread.");
+  }
   if (existing) {
     await stopSession(existing);
   }
@@ -2846,7 +2855,11 @@ async function startAgentSession(
     session.supportsImageInput = capabilities.prompt.image;
     const supportsLoadSession = capabilities.session.load;
     const supportsFork = capabilities.session.fork;
-    if (request.kind === "fork" && !supportsFork) {
+    if (
+      request.kind === "fork" &&
+      request.checkpointId === undefined &&
+      !supportsFork
+    ) {
       throw new Error(
         `ACP agent "${agentLabel}" does not advertise session/fork support.`,
       );
@@ -2869,7 +2882,44 @@ async function startAgentSession(
     let loadedModels: AcpSessionModels | undefined;
     let createdFreshSession = false;
     let forkHandoffProviderThreadId: string | undefined;
-    if (request.kind === "fork") {
+    if (request.kind === "fork" && request.checkpointId !== undefined) {
+      const source = getSessionByProviderThreadId(
+        request.sourceProviderThreadId,
+      );
+      const extension = dialect.checkpointFork;
+      if (
+        !extension ||
+        !source ||
+        source.dialect !== dialect ||
+        source.activePromptKind !== null ||
+        source.stopping ||
+        source.loading ||
+        source.connection.exited
+      ) {
+        throw new Error(
+          "Checkpoint fork requires a live idle source using the selected dialect.",
+        );
+      }
+      if (!capabilities.session.resume && !supportsLoadSession) {
+        throw new Error("Target agent cannot restore a checkpoint branch.");
+      }
+      const branchId = await source.connection.request({
+        method: extension.method,
+        params: extension.params(
+          request.sourceProviderThreadId,
+          request.checkpointId,
+        ),
+        resultSchema: extension.resultSchema,
+        timeoutMs: ACP_SESSION_SETUP_TIMEOUT_MS,
+      });
+      if (
+        getSessionByProviderThreadId(branchId) !== undefined ||
+        branchId === request.sourceProviderThreadId
+      ) {
+        throw new Error("Checkpoint fork returned an active session ID.");
+      }
+      forkHandoffProviderThreadId = branchId;
+    } else if (request.kind === "fork") {
       const source = getSessionByProviderThreadId(
         request.sourceProviderThreadId,
       );
@@ -4646,7 +4696,10 @@ async function handleRequest(
     case "thread/fork": {
       if (
         request.method === "thread/fork" &&
-        request.params.sourceProviderCheckpointId !== undefined
+        request.params.sourceProviderCheckpointId !== undefined &&
+        !explicitCheckpointFork(
+          decodeDialectId(request.params.options.providerOptions),
+        )
       ) {
         sendError(
           request.id,
@@ -4699,6 +4752,11 @@ async function handleRequest(
                 kind: "fork",
                 params: sessionParams,
                 sourceProviderThreadId: request.params.sourceProviderThreadId,
+                ...(request.params.sourceProviderCheckpointId === undefined
+                  ? {}
+                  : {
+                      checkpointId: request.params.sourceProviderCheckpointId,
+                    }),
               }
             : { kind: "start", params: sessionParams },
       );

@@ -51,6 +51,11 @@ type AcpCompactionOutcome =
 
 export interface AcpDialect {
   readonly id: string;
+  readonly checkpointFork?: {
+    method: string;
+    params(sessionId: string, checkpointId: string): Record<string, string>;
+    resultSchema: z.ZodType<string>;
+  };
   toolIdentity?(event: AcpToolCallUpdateEvent): AcpToolIdentity | undefined;
   classifyToolCall?(
     event: AcpToolCallUpdateEvent,
@@ -796,6 +801,16 @@ export const ANTIGRAVITY_ACP_DIALECT: AcpDialect = {
 
 const BUILT_IN_DIALECTS: readonly AcpDialect[] = [
   GENERIC_ACP_DIALECT,
+  {
+    id: "qwen-checkpoint",
+    checkpointFork: {
+      method: "qwen/control/session/branch",
+      params: (sessionId, atRecordId) => ({ sessionId, atRecordId }),
+      resultSchema: z
+        .object({ newSessionId: z.string().trim().min(1) })
+        .transform((result) => result.newSessionId),
+    },
+  },
   GROK_ACP_DIALECT,
   OMP_ACP_DIALECT,
   OPENCODE_ACP_DIALECT,
@@ -826,6 +841,14 @@ const DIALECT_IDS_BY_COMMAND: Readonly<Record<string, string>> = {
   omp: OMP_ACP_DIALECT.id,
   opencode: OPENCODE_ACP_DIALECT.id,
 };
+
+export function explicitCheckpointFork(
+  dialectId: string | undefined,
+): AcpDialect["checkpointFork"] {
+  return dialectId === undefined
+    ? undefined
+    : DIALECTS_BY_ID.get(dialectId)?.checkpointFork;
+}
 
 export function resolveAcpDialect(launch: {
   dialectId?: string | undefined;
