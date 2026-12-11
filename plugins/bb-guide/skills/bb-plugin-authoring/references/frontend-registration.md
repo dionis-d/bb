@@ -260,7 +260,11 @@ visible thread; `environment` is `{ id }` taken from the thread, null only when
 the thread has no environment. A thread whose agent runs on the bb server has
 none and works in the environments it made: read their ids from
 `experimental_useThread(threadId).thread.workEnvironmentIds` (ready ones first,
-then the newest) and each one with `experimental_useEnvironment(id)`. Read
+then the newest) and each one with `experimental_useEnvironment(id)`, and
+the one the person works in now with `experimental_useThreadPlace(threadId)`
+(`{ place, pick }`: a linked environment, the project's folder on a machine,
+or a machine; `pick(id)` makes another current for bb's New tab, Diff tab and
+composer too). Read
 state the way bb's rows do:
 `experimental_useThread(threadId)`, `experimental_useEnvironment(environment.id)`
 (the environment plus bb's `label`, its `workspaceTag` such as

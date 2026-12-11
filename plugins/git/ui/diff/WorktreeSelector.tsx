@@ -1,22 +1,7 @@
-import { createContext, useContext, type ReactNode } from "react";
-import { Button } from "@bb/shared-ui/button";
-import {
-  COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
-  COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
-  COARSE_POINTER_TEXT_SM_CLASS,
-} from "@bb/shared-ui/coarse-pointer-sizing";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@bb/shared-ui/dropdown-menu";
-import { Icon } from "@bb/shared-ui/icon";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { PlacePicker, type PlacePickerGroup } from "@bb/shared-ui/place-picker";
 import { cn } from "@bb/shared-ui/lib/utils";
 import {
-  WorktreeIcon,
-  WorktreeLabel,
   WorktreeState,
   spansMachines,
   worktreeTitle,
@@ -41,6 +26,45 @@ export function DiffToolbarLeadingRow() {
   );
 }
 
+function worktreeGroups(
+  worktrees: readonly Worktree[],
+  tallies: WorktreeTallies,
+): PlacePickerGroup[] {
+  const byMachine = spansMachines(worktrees);
+  const groups = new Map<
+    string,
+    { heading: string | null; items: Worktree[] }
+  >();
+  for (const worktree of worktrees) {
+    const key = byMachine ? (worktree.host?.id ?? "") : "";
+    const group = groups.get(key);
+    if (group === undefined) {
+      groups.set(key, {
+        heading: byMachine ? (worktree.host?.name ?? null) : null,
+        items: [worktree],
+      });
+    } else {
+      group.items.push(worktree);
+    }
+  }
+  return [...groups.entries()].map(([key, group]) => ({
+    key,
+    heading: group.heading,
+    options: group.items.map((worktree) => ({
+      id: worktree.id,
+      name: worktree.label,
+      title: worktreeTitle(worktree),
+      detail: (
+        <WorktreeState
+          worktree={worktree}
+          tally={tallies.get(worktree.id)}
+          showFiles
+        />
+      ),
+    })),
+  }));
+}
+
 export function WorktreeSelector({
   worktrees,
   tallies,
@@ -52,65 +76,17 @@ export function WorktreeSelector({
   value: Worktree;
   onChange: (environmentId: string) => void;
 }) {
-  const showMachine = spansMachines(worktrees);
+  const groups = useMemo(
+    () => worktreeGroups(worktrees, tallies),
+    [tallies, worktrees],
+  );
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label="Worktree"
-          data-git-diff-worktree-selector
-          className={cn(
-            "h-8 w-full min-w-0 justify-between gap-2 rounded-lg border border-border bg-transparent px-2.5 font-normal max-md:pointer-coarse:h-10",
-            COARSE_POINTER_TEXT_SM_CLASS,
-          )}
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            <WorktreeIcon worktree={value} />
-            <WorktreeLabel worktree={value} showMachine={showMachine} />
-          </span>
-          <Icon
-            name="ChevronDown"
-            className={cn(
-              COARSE_POINTER_COMPACT_ICON_SIZE_SHRINK_CLASS,
-              "text-muted-foreground",
-            )}
-          />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="min-w-[max(var(--radix-dropdown-menu-trigger-width),18rem)]"
-      >
-        <DropdownMenuLabel>Worktrees</DropdownMenuLabel>
-        {worktrees.map((worktree) => (
-          <DropdownMenuItem
-            key={worktree.id}
-            onSelect={() => onChange(worktree.id)}
-            title={worktreeTitle(worktree)}
-            className="flex items-center gap-2"
-          >
-            <WorktreeIcon worktree={worktree} />
-            <span className="flex min-w-0 flex-1">
-              <WorktreeLabel worktree={worktree} showMachine={showMachine} />
-            </span>
-            <WorktreeState
-              worktree={worktree}
-              tally={tallies.get(worktree.id)}
-              showFiles
-            />
-            <Icon
-              name="Check"
-              className={cn(
-                COARSE_POINTER_COMPACT_ICON_SIZE_CLASS,
-                worktree.id === value.id ? "opacity-100" : "opacity-0",
-              )}
-            />
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <PlacePicker
+      label={value.kindLabel}
+      groups={groups}
+      value={value.id}
+      onChange={onChange}
+      className="px-0"
+    />
   );
 }

@@ -27,7 +27,6 @@ import { WorktreesContextCardSection } from "./context-card/WorktreesContextCard
 import { DiffTab } from "./diff/DiffTab.js";
 import { useDiffTabVisible } from "./diff/diff-tab-visible.js";
 import { WorktreesInfoSection } from "./info/WorktreesInfoSection.js";
-import { branchLabel } from "./worktrees.js";
 
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -333,17 +332,38 @@ describe("the Worktrees section of the thread context card", () => {
   });
 
   it("opens the Diff tab on the worktree whose row is clicked", async () => {
-    const card = renderCard(["env-ui", "env-flaky"]);
+    function CardAndDiff() {
+      return (
+        <>
+          <WorktreesContextCardSection
+            threadId={THREAD_ID}
+            projectId="proj-1"
+            environment={null}
+          />
+          <DiffTab threadId={THREAD_ID} environment={null} />
+        </>
+      );
+    }
+    const rendered = renderSlot(
+      { component: CardAndDiff },
+      {},
+      options(["env-ui", "env-flaky"]),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Worktree" }).textContent).toBe(
+        "Auth UI",
+      ),
+    );
     fireEvent.click(await screen.findByRole("button", { name: /flaky/ }));
 
-    expect(card.experimental_panelCalls).toMatchObject([
+    expect(rendered.experimental_panelCalls).toMatchObject([
       { method: "openTab", options: { tab: { id: GIT_DIFF_TAB_ID } } },
     ]);
-    cleanup();
-    renderDiff(["env-ui", "env-flaky"]);
-    expect(
-      (await screen.findByRole("button", { name: "Worktree" })).textContent,
-    ).toBe("flaky · chinamax");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Worktree" }).textContent).toBe(
+        "flaky",
+      ),
+    );
   });
 
   it("draws nothing and reads nothing for a thread that runs in an environment or made no worktree", async () => {
@@ -546,18 +566,6 @@ describe("the Worktrees section of the Info tab", () => {
   });
 });
 
-describe("a worktree's name", () => {
-  it("is its branch without the folder and id bb adds to a managed branch, and the whole branch otherwise", () => {
-    expect(branchLabel("bb/info-tab-copy-env_mran3a8w8s")).toBe(
-      "info-tab-copy",
-    );
-    expect(branchLabel("bb/5-fix-login-thr_5in2df3wjy")).toBe("5-fix-login");
-    expect(branchLabel("bb/env_vtt59bwwcg")).toBe("bb/env_vtt59bwwcg");
-    expect(branchLabel("feature/login")).toBe("feature/login");
-    expect(branchLabel(null)).toBeNull();
-  });
-});
-
 describe("the Diff tab's worktree selector", () => {
   it("opens on the first worktree with changes, lists every worktree with its changes or state, and remembers the pick", async () => {
     const rendered = renderDiff([
@@ -568,7 +576,7 @@ describe("the Diff tab's worktree selector", () => {
     ]);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Worktree" }).textContent).toBe(
-        "flaky · chinamax",
+        "flaky",
       ),
     );
 
@@ -577,18 +585,24 @@ describe("the Diff tab's worktree selector", () => {
     });
     const items = await screen.findAllByRole("menuitem");
     expect(items.map((item) => item.textContent)).toEqual([
-      "clean · bee",
-      "flaky · chinamax4 files +12 -4",
-      "Auth UI · bee3 files +48 -6",
-      "e2e · xmimeaPaused",
+      "clean",
+      "Auth UI3 files +48 -6",
+      "flaky4 files +12 -4",
+      "e2ePaused",
     ]);
+    expect(
+      screen
+        .getAllByRole("group")
+        .filter((group) => group.closest("[role=menu]") !== null)
+        .map((group) => group.firstElementChild?.textContent),
+    ).toEqual(["bee", "chinamax", "xmimea"]);
 
     const paused = items[3];
     if (paused === undefined) throw new Error("no paused worktree listed");
     fireEvent.click(paused);
     expect(await screen.findByText("xmimea is paused")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Worktree" }).textContent).toBe(
-      "e2e · xmimea",
+      "e2e",
     );
     expect(callsAbout(rendered, "env-paused")).toEqual([]);
     expect(resume).not.toHaveBeenCalled();

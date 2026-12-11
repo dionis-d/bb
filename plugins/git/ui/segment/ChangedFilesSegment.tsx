@@ -30,7 +30,7 @@ import {
   useShowGitChanges,
 } from "../queries.js";
 import {
-  pickWorktree,
+  usePickWorktree,
   sumWorktreeChanges,
   ThreadWorktrees,
   useOpenWorktreeDiff,
@@ -282,6 +282,7 @@ function WorktreesSegmentView({
   const { threadId } = props;
   const tallies = useWorktreeTallies(worktrees);
   const openDiff = useOpenWorktreeDiff(threadId);
+  const pick = usePickWorktree(threadId);
   const { changed, paused, total, count, pausedSuffix } =
     summarizeWorktreeChanges(worktrees, tallies);
   const [only] = changed;
@@ -292,7 +293,7 @@ function WorktreesSegmentView({
         {...props}
         part={part}
         environmentId={only.id}
-        onOpen={() => pickWorktree(threadId, only.id)}
+        onOpen={() => pick(only.id)}
       />
     );
   }

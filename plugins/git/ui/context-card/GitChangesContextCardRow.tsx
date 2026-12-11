@@ -18,10 +18,10 @@ import {
 import {
   addTallies,
   NO_CHANGES,
-  pickWorktree,
   sumRepoChanges,
   sumWorktreeChanges,
   ThreadWorktrees,
+  usePickWorktree,
   type ChangeTally,
   type Worktree,
 } from "../worktrees.js";
@@ -77,6 +77,7 @@ function WorktreesChangesTotal({
   const workspaces = useGitWorkspaces(
     useMemo(() => usable.map((worktree) => worktree.id), [usable]),
   );
+  const pick = usePickWorktree(threadId);
   const changed = usable.flatMap((worktree) => {
     const workspace = workspaces.get(worktree.id);
     const tally = addTallies(
@@ -103,11 +104,7 @@ function WorktreesChangesTotal({
           ? `All changes: ${formatChangeSummary(total)}`
           : `All changes in ${changed.length} worktrees: ${formatChangeSummary(total)}`
       }
-      onOpen={
-        changed.length === 1
-          ? () => pickWorktree(threadId, first.worktree.id)
-          : undefined
-      }
+      onOpen={changed.length === 1 ? () => pick(first.worktree.id) : undefined}
     />
   );
 }

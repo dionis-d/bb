@@ -32,6 +32,7 @@ export {
 } from "@/lib/plugin-sidebar-hooks";
 export { searchPickerOptions as experimental_searchPickerOptions } from "@bb/fuzzy-match";
 export { useEnvironmentState as experimental_useEnvironment } from "@/lib/environment-state";
+export { useThreadPlaceState as experimental_useThreadPlace } from "@/lib/thread-place-state";
 export {
   useEnvironmentProviders,
   experimental_useAppPanel,

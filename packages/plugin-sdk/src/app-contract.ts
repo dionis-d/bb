@@ -2212,6 +2212,37 @@ export interface ExperimentalEnvironmentHost {
 }
 
 /**
+ * Where a thread that runs in no environment works right now: the place its
+ * New tab searches and opens terminals in, its Diff tab shows, and its
+ * composer's @-mentions search. One of the environments it made or attached
+ * (`kind: "environment"`, with its id in `environmentId`), the project's
+ * folder on a machine (`"project-folder"`), or a machine's home folder
+ * (`"machine"`). `name` and `label` are what bb shows ("Worktree
+ * check-beta"). A thread that runs in an environment has no place: it always
+ * works there.
+ */
+export interface ExperimentalThreadPlace {
+  id: string;
+  kind: "environment" | "project-folder" | "machine";
+  environmentId: string | null;
+  hostId: string;
+  name: string;
+  label: "Worktree" | "Folder" | "Machine";
+}
+
+/**
+ * What {@link PluginSdkApp.experimental_useThreadPlace} reports: the thread's
+ * current place, null while bb is still reading it or when the thread runs in
+ * an environment, and `pick`, which makes another of the thread's places
+ * current everywhere bb shows it. An environment's place id is the
+ * environment's id.
+ */
+export interface ExperimentalThreadPlaceState {
+  place: ExperimentalThreadPlace | null;
+  pick: (placeId: string) => void;
+}
+
+/**
  * What {@link PluginSdkApp.experimental_useEnvironment} knows about one
  * environment, with the states of {@link ExperimentalThreadState}: `notFound`
  * means bb has no such environment, `error` is any other failed read.
@@ -7235,6 +7266,13 @@ export interface PluginSdkApp {
   experimental_useEnvironment(
     environmentId: string,
   ): ExperimentalEnvironmentState;
+  /**
+   * The place a thread that runs in no environment works in now (see
+   * {@link ExperimentalThreadPlaceState}), shared with bb's New tab, Diff tab
+   * and composer, and kept current as the person picks another. Experimental:
+   * see docs/api_to_audit.md.
+   */
+  experimental_useThreadPlace(threadId: string): ExperimentalThreadPlaceState;
   /**
    * The files in a thread's storage (see
    * {@link ExperimentalThreadStorageFilesState}), the list bb's Info tab

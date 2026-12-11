@@ -112,6 +112,8 @@ import {
   type PluginProvidersState,
   type ExperimentalThreadState,
   type ExperimentalEnvironmentState,
+  type ExperimentalThreadPlace,
+  type ExperimentalThreadPlaceState,
   type ExperimentalThreadStorageFilesState,
   type PluginSidebarThreadsState,
   type PluginSourceCodeRendererRegistration,
@@ -426,6 +428,7 @@ interface SlotEnv {
   conversationOutlines: Readonly<Record<string, TestConversationOutlines>>;
   timelineViewport: ExperimentalTimelineViewport | null;
   environmentStates: ReadonlyMap<string, ExperimentalEnvironmentState>;
+  threadPlaces: TestThreadPlaceStore;
   threadStorageFiles: ReadonlyMap<string, ExperimentalThreadStorageFilesState>;
   experiments: ReadonlySet<string>;
   threadExtensionStates: Readonly<
@@ -923,6 +926,68 @@ const NOT_FOUND_ENVIRONMENT: ExperimentalEnvironmentState = Object.freeze({
 });
 const LOADING_THREAD_STORAGE_FILES: ExperimentalThreadStorageFilesState =
   Object.freeze({ status: "loading", files: null });
+
+interface TestThreadPlaces {
+  current: ExperimentalThreadPlace | null;
+  places?: readonly ExperimentalThreadPlace[];
+}
+
+interface TestThreadPlaceStore {
+  read: (threadId: string) => ExperimentalThreadPlace | null;
+  pick: (threadId: string, placeId: string) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+function environmentPlace(
+  state: ExperimentalEnvironmentState | undefined,
+): ExperimentalThreadPlace | undefined {
+  if (state?.status !== "ready" || state.environment === null) return undefined;
+  const { environment } = state;
+  return {
+    id: environment.id,
+    kind: "environment",
+    environmentId: environment.id,
+    hostId: environment.hostId,
+    name: environment.name ?? environment.workspaceTag,
+    label: environment.label === "Folder" ? "Folder" : "Worktree",
+  };
+}
+
+function createThreadPlaceStore(
+  initial: Readonly<Record<string, TestThreadPlaces>>,
+  environments: ReadonlyMap<string, ExperimentalEnvironmentState>,
+): TestThreadPlaceStore {
+  const current = new Map(
+    Object.entries(initial).map(([threadId, entry]) => [
+      threadId,
+      entry.current,
+    ]),
+  );
+  const listeners = new Set<() => void>();
+  return {
+    read: (threadId) => current.get(threadId) ?? null,
+    pick: (threadId, placeId) => {
+      const entry = initial[threadId];
+      const place =
+        [
+          ...(entry?.places ?? []),
+          ...(entry?.current ? [entry.current] : []),
+        ].find((candidate) => candidate.id === placeId) ??
+        environmentPlace(environments.get(placeId));
+      if (place === undefined || current.get(threadId)?.id === place.id) {
+        return;
+      }
+      current.set(threadId, place);
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
 
 function useSlotEnv(hook: string): SlotEnv {
   const env = useContext(SlotEnvContext);
@@ -2243,6 +2308,17 @@ const testPluginSdkApp = {
     if (options?.enabled === false) return LOADING_THREAD_STORAGE_FILES;
     return states.get(threadId) ?? LOADING_THREAD_STORAGE_FILES;
   },
+  experimental_useThreadPlace(threadId): ExperimentalThreadPlaceState {
+    const store = useSlotEnv("experimental_useThreadPlace").threadPlaces;
+    const place = useSyncExternalStore(store.subscribe, () =>
+      store.read(threadId),
+    );
+    const pick = React.useCallback(
+      (placeId: string) => store.pick(threadId, placeId),
+      [store, threadId],
+    );
+    return React.useMemo(() => ({ place, pick }), [place, pick]);
+  },
   experimental_useEnvironment(environmentId): ExperimentalEnvironmentState {
     return (
       useSlotEnv("experimental_useEnvironment").environmentStates.get(
@@ -2889,6 +2965,13 @@ export interface RenderSlotOptions<
    */
   environments?: Readonly<Record<string, ExperimentalEnvironmentState>>;
   /**
+   * What `experimental_useThreadPlace(threadId)` reports per thread id:
+   * `current` first, and `places` that `pick` can make current. Omitted
+   * ids report no place. `pick` also takes the id of any environment in
+   * `environments`, as a thread's worktree.
+   */
+  threadPlaces?: Readonly<Record<string, TestThreadPlaces>>;
+  /**
    * What `experimental_useThreadStorageFiles(threadId)` reports per thread
    * id. Omitted ids, and calls with `{ enabled: false }`, stay `loading`.
    */
@@ -3491,6 +3574,10 @@ export function renderSlot<
   );
   const environmentStates: ReadonlyMap<string, ExperimentalEnvironmentState> =
     new Map(Object.entries(options.environments ?? {}));
+  const threadPlaces = createThreadPlaceStore(
+    options.threadPlaces ?? {},
+    environmentStates,
+  );
   const threadStorageFiles: ReadonlyMap<
     string,
     ExperimentalThreadStorageFilesState
@@ -3974,6 +4061,7 @@ export function renderSlot<
     conversationOutlines: options.conversationOutlines ?? {},
     timelineViewport: options.timelineViewport ?? null,
     environmentStates,
+    threadPlaces,
     threadStorageFiles,
     experiments: new Set(options.experiments ?? []),
     threadExtensionStates: options.threadExtensionStates ?? {},

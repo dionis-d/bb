@@ -1,14 +1,10 @@
-import {
-  useCallback,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { shortBranchName } from "@bb/domain";
 import {
   experimental_useAppPanel as useAppPanel,
   experimental_useEnvironment as useEnvironment,
   experimental_useThread as useThread,
+  experimental_useThreadPlace as useThreadPlace,
   useSdk,
   type ExperimentalEnvironmentState,
 } from "@get-bb/plugin-sdk/app";
@@ -35,6 +31,7 @@ export interface Worktree {
   machine: string | null;
   name: string;
   label: string;
+  kindLabel: string;
   path: string | null;
   host: { id: string; name: string; icon: string } | null;
   unavailable: string | null;
@@ -45,27 +42,15 @@ export type WorktreeTallies = ReadonlyMap<string, ChangeTally>;
 
 const NO_IDS: readonly string[] = [];
 const NO_WORKTREES: readonly Worktree[] = [];
-const pickedByThread = new Map<string, string>();
-const listeners = new Set<() => void>();
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function pickWorktree(threadId: string, environmentId: string): void {
-  if (pickedByThread.get(threadId) === environmentId) return;
-  pickedByThread.set(threadId, environmentId);
-  for (const listener of listeners) listener();
-}
-
 export function usePickedWorktree(threadId: string): string | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => pickedByThread.get(threadId) ?? null,
-  );
+  const { place } = useThreadPlace(threadId);
+  return place?.kind === "environment" ? place.environmentId : null;
+}
+
+export function usePickWorktree(
+  threadId: string,
+): (environmentId: string) => void {
+  return useThreadPlace(threadId).pick;
 }
 
 export function useThreadWorktreeIds(
@@ -75,15 +60,6 @@ export function useThreadWorktreeIds(
   return (
     useThread(enabled ? threadId : "").thread?.workEnvironmentIds ?? NO_IDS
   );
-}
-
-const MANAGED_BRANCH_SUFFIX = /-(?:thr|env)_[a-z0-9]{10}$/;
-
-export function branchLabel(branch: string | null): string | null {
-  if (!branch) return null;
-  if (!MANAGED_BRANCH_SUFFIX.test(branch)) return branch;
-  const slug = branch.replace(MANAGED_BRANCH_SUFFIX, "");
-  return slug.slice(slug.lastIndexOf("/") + 1) || branch;
 }
 
 function toWorktree(
@@ -98,6 +74,7 @@ function toWorktree(
       machine: null,
       name: id,
       label: id,
+      kindLabel: "Worktree",
       path: null,
       host: null,
       unavailable: "Removed",
@@ -113,7 +90,10 @@ function toWorktree(
     machine: tagged && host !== null ? host.name : null,
     name,
     label:
-      environment.name?.trim() || branchLabel(environment.branchName) || name,
+      environment.name?.trim() ||
+      shortBranchName(environment.branchName) ||
+      name,
+    kindLabel: environment.label,
     path: environment.path,
     host:
       host === null ? null : { id: host.id, name: host.name, icon: host.icon },
@@ -315,9 +295,10 @@ export function useOpenWorktreeDiff(
   threadId: string,
 ): (environmentId: string) => void {
   const panel = useAppPanel();
+  const pick = usePickWorktree(threadId);
   return useCallback(
     (environmentId) => {
-      pickWorktree(threadId, environmentId);
+      pick(environmentId);
       panel.openTab({
         tab: {
           id: GIT_DIFF_TAB_ID,
@@ -326,7 +307,7 @@ export function useOpenWorktreeDiff(
         },
       });
     },
-    [panel, threadId],
+    [panel, pick],
   );
 }
 

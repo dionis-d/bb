@@ -108,6 +108,7 @@ import { useSidebarSplitLayout } from "./plugin-split-layout";
 import { useSidebarThreadSplit } from "./plugin-sidebar-split";
 import { useThreadState } from "./thread-state";
 import { useEnvironmentState } from "./environment-state";
+import { useThreadPlaceState } from "./thread-place-state";
 import { useThreadStorageFilesState } from "./thread-storage-files-state";
 import { useExperiment } from "./plugin-experiments";
 import {
@@ -265,6 +266,7 @@ export const pluginSdkAppImplementation = {
   experimental_useConversationOutline: useConversationOutline,
   experimental_useTimelineViewport: useTimelineViewport,
   experimental_useEnvironment: useEnvironmentState,
+  experimental_useThreadPlace: useThreadPlaceState,
   experimental_useThreadStorageFiles: useThreadStorageFilesState,
   experimental_useSidebarThreadActions: useSidebarThreadActions,
   experimental_useThreadActions: useThreadActionEntries,

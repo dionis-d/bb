@@ -53,11 +53,11 @@ import {
   WorktreeSelector,
 } from "./WorktreeSelector.js";
 import {
-  pickWorktree,
   resolveShownWorktree,
   ResumeMachineButton,
   ThreadWorktrees,
   usePickedWorktree,
+  usePickWorktree,
   useWorktreeTallies,
   type Worktree,
 } from "../worktrees.js";
@@ -113,21 +113,7 @@ function WorktreesDiff({
   const tallies = useWorktreeTallies(worktrees);
   const picked = usePickedWorktree(threadId);
   const shown = resolveShownWorktree(worktrees, tallies, picked);
-  const shownId = shown?.id ?? null;
-  const settled =
-    !loading &&
-    worktrees.every(
-      (worktree) => worktree.unavailable !== null || tallies.has(worktree.id),
-    );
-  useEffect(() => {
-    if (picked === null && settled && shownId !== null) {
-      pickWorktree(threadId, shownId);
-    }
-  }, [picked, settled, shownId, threadId]);
-  const pick = useCallback(
-    (environmentId: string) => pickWorktree(threadId, environmentId),
-    [threadId],
-  );
+  const pick = usePickWorktree(threadId);
   if (shown === null) {
     return loading ? (
       <DiffTabLoading filters={DEFAULT_DIFF_FILE_FILTERS} />

@@ -4731,6 +4731,16 @@ Requires SDK 0.6.205.
 - **Plugin callers:** none in-repo. 14 community folders call `useSdk().environments.*` in the app and about 10 call `hosts.*`, as one-shot fetches with no refresh (SergeyGavrilov/bb-diff-tree `use-changes.ts`, wy3z/bb-cursor-suite agent-pills `store.ts`).
 - **Stabilization:** decide whether `label` should stay a host-computed string or become structured (lifecycle, provider, locality); whether `named` belongs on the host or with the caller; and whether other surfaces (composer chrome, sidebar groups) should read this hook. Then rename project-wide and remove this entry.
 
+## `experimental_useThreadPlace` (`@get-bb/plugin-sdk/app`)
+
+Requires SDK 0.6.262.
+
+- **Surface:** `PluginSdkApp.experimental_useThreadPlace(threadId): ExperimentalThreadPlaceState`, `ExperimentalThreadPlaceState` (`{ place, pick }`), `ExperimentalThreadPlace` (`{ id, kind, environmentId, hostId, name, label }`).
+- **Behavior:** the place a thread that runs in no environment works in now: one of the environments it links (`kind: "environment"`, id the environment's id), the project's folder on a machine (`"project-folder"`) or a machine's home folder (`"machine"`), with bb's display `name` and `label` ("Worktree", "Folder" or "Machine"). `pick(placeId)` makes another of the thread's places current for every surface (New tab search and terminal, Diff tab, composer @-mentions, Open in editor, the machine a linked file is read from). `place` is null while bb is reading the places, when the thread view is not mounted, and for a thread that runs in an environment. Picks live in the app session, not on the server. See `docs/places.md`.
+- **Core callers:** `useThreadPlaceState` (`apps/app/src/lib/thread-place-state.ts`) is the one implementation, reading the store the thread view publishes to (`apps/app/src/lib/place-store.ts`, `apps/app/src/hooks/useThreadPlaces.ts`). The bundled Git plugin's Diff tab, changed-files line and context card read and set the worktree through it (`plugins/git/ui/worktrees.tsx`; `plugins/git/ui/worktrees.test.tsx`, `plugins/git/ui/diff/DiffTab.test.tsx`).
+- **Plugin callers:** none outside the Git plugin.
+- **Stabilization:** decide whether the pick should persist on the server (per thread) so the agent and the CLI see it, and whether `place` should be available while the thread view is not mounted. Then rename project-wide and remove this entry.
+
 ## `experimental_useThreadStorageFiles` (`@get-bb/plugin-sdk/app`)
 
 Requires SDK 0.6.205.

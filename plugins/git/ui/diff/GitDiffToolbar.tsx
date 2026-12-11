@@ -295,7 +295,7 @@ export function GitDiffToolbar({
       >
         {leading === null ? null : (
           <div
-            className="min-w-0 basis-48 grow-[999]"
+            className="w-full min-w-0"
             data-testid="git-diff-toolbar-worktree-slot"
           >
             {leading}
