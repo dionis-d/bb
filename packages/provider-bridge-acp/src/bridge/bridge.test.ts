@@ -54,6 +54,7 @@ import type {
 } from "@bb/provider-bridge-protocol/testing";
 
 import * as agentConnection from "./agent-connection.js";
+import { registerAcpDialect } from "../dialect.js";
 import { handleLine } from "./bridge.js";
 import { ACP_BRIDGE_MCP_SERVER_NAME } from "./tool-proxy-mcp.js";
 
@@ -4998,6 +4999,23 @@ describe("acp bridge", () => {
     ).toHaveLength(1);
     expect(loggedPrompts(promptLog)).toEqual(["/compact"]);
     expect(agentMessageTexts()).not.toContain("echo:/compact");
+  });
+
+  it("uses the dialect command only for builtin compaction", async () => {
+    const dialectId = "custom-compaction-command";
+    registerAcpDialect({ id: dialectId, compactionCommand: "/compress" });
+    const promptLog = join(workspaceDir, "custom-compaction.jsonl");
+    const { providerThreadId } = await startThread({
+      dialectId,
+      envVars: { FAKE_ACP_PROMPT_LOG: promptLog },
+    });
+    const id = sendTurnRequest("turn/start", providerThreadId, {
+      input: compactCommandInput(),
+    });
+    expect((await waitForResponse(id)).error).toBeUndefined();
+    await waitForTurnCompleted();
+    await completeTurnWith(providerThreadId, "/compact", {});
+    expect(loggedPrompts(promptLog)).toEqual(["/compress", "/compact"]);
   });
 
   function contextCompactionItems(type: string): Record<string, unknown>[] {
