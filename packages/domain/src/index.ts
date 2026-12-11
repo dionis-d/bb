@@ -37,6 +37,7 @@ export * from "./plugin-id.js";
 export * from "./plugin-manifest.js";
 export * from "./plugin-sdk-version.js";
 export * from "./host-path.js";
+export * from "./place.js";
 export * from "./project-path.js";
 export * from "./project.js";
 export * from "./access.js";

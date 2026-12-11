@@ -6,6 +6,7 @@ interface ResolveThreadWorkspaceOpenPathArgs {
   canOpenWorkspace: boolean;
   environment: Environment | null | undefined;
   hasWorkspaceOpenTargets: boolean;
+  placePath?: string | null;
 }
 
 interface BuildOpenFileExternallyHandlerArgs {
@@ -40,5 +41,5 @@ export function resolveThreadWorkspaceOpenPath(
     return null;
   }
 
-  return args.environment?.path ?? null;
+  return args.environment?.path ?? args.placePath ?? null;
 }

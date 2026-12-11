@@ -1,7 +1,11 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
-import type { Environment } from "@bb/domain";
-import { getRelativeHostPath } from "@bb/domain";
+import type { Environment, PlaceLabel } from "@bb/domain";
+import {
+  environmentPlaceLabel,
+  environmentPlaceName,
+  getRelativeHostPath,
+} from "@bb/domain";
 import { normalizeAbsoluteFilePath } from "@bb/shared-ui/lib/absolute-file-path";
 import type { ThreadTimelineLocalFileLink } from "@/components/thread/timeline";
 import { environmentQueryOptions } from "@/hooks/queries/environment-queries";
@@ -19,6 +23,8 @@ export interface ThreadWorktree {
   hostId: string;
   machineName: string | null;
   name: string;
+  label: PlaceLabel;
+  extraFolderCount: number;
   path: string | null;
   tag: string;
   unavailableLabel: string | null;
@@ -76,7 +82,9 @@ export function useThreadWorktrees(
         id: environment.id,
         hostId: environment.hostId,
         machineName: host?.name ?? null,
-        name: environment.name ?? environment.branchName ?? environment.id,
+        name: environmentPlaceName(environment),
+        label: environmentPlaceLabel(environment),
+        extraFolderCount: environment.additionalPaths.length,
         path: environment.path,
         tag: formatWorkspaceTag({
           branchName: environment.branchName,

@@ -65,7 +65,7 @@ export function useFileSearchSuggestions(
     hostId: args.hostId,
     currentThreadId: args.currentThreadId,
     includeDirectories: false,
-    includeExtraFolders: false,
+    includeExtraFolders: true,
   });
   const suggestions = useMemo<FilePathSearchSuggestion[]>(
     () =>

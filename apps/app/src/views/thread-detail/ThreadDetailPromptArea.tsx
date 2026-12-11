@@ -169,6 +169,7 @@ import {
   shouldQueueFollowUpMessage,
   type FollowUpExecutionSelection,
 } from "@bb/client-core";
+import { useCurrentPlace } from "@/lib/place-store";
 import { openThread } from "@/lib/split-layout/openThread";
 
 const ignoreReportedSubmitError = () => {};
@@ -1063,12 +1064,31 @@ export function ThreadDetailPromptArea({
     },
     [beginHandoff, isHandoffSelection],
   );
+  const currentPlace = useCurrentPlace(
+    thread.environmentId === null ? thread.id : null,
+  );
+  const mentionPlace = useMemo(
+    () =>
+      currentPlace === null
+        ? undefined
+        : {
+            environmentId:
+              currentPlace.kind === "environment" ? currentPlace.id : null,
+            hostId:
+              currentPlace.kind === "project-folder"
+                ? currentPlace.hostId
+                : null,
+            searchesFiles: currentPlace.kind !== "machine",
+          },
+    [currentPlace],
+  );
   const { typeaheadConfig, promptActions } = useComposerTypeahead({
     projectId: thread.projectId,
     mentionsProjectId: projectId,
     providerId: selectedProviderId,
     commandScope: isHandoffSelection ? "new-thread" : "thread",
     environmentId: thread.environmentId,
+    mentionPlace,
     currentThreadId: thread.id,
     selectedProviderComposerActions,
     threadProviderCommands:
@@ -1084,6 +1104,7 @@ export function ThreadDetailPromptArea({
     mentionsProjectId: projectId,
     providerId: thread.providerId,
     environmentId: thread.environmentId,
+    mentionPlace,
     currentThreadId: thread.id,
     selectedProviderComposerActions: providers.find(
       (provider) => provider.id === thread.providerId,

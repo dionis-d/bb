@@ -19,3 +19,13 @@ export function environmentUnavailableLabel(
     (host.status === "connected" ? null : "Offline")
   );
 }
+
+export function hostUnavailableLabel(
+  host: Pick<Host, "status" | "lifecycle"> | null,
+): string | null {
+  if (host === null) return "Offline";
+  return (
+    machinePhaseLabel(host.lifecycle) ??
+    (host.status === "connected" ? null : "Offline")
+  );
+}

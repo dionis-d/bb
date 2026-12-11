@@ -148,8 +148,18 @@ const fixedTabState = vi.hoisted(() => ({
 }));
 const hostState = vi.hoisted(() => ({
   hosts: [
-    { id: "host-1", name: "Studio", status: "connected" },
-    { id: "host-2", name: "Laptop", status: "connected" },
+    {
+      id: "host-1",
+      name: "Studio",
+      status: "connected",
+      lifecycle: { phase: "active" },
+    },
+    {
+      id: "host-2",
+      name: "Laptop",
+      status: "connected",
+      lifecycle: { phase: "active" },
+    },
   ],
   primaryHostId: "host-1",
 }));
@@ -486,15 +496,16 @@ vi.mock("@/components/secondary-panel/NewTabPage", () => ({
   NewTabPage: ({
     onOpenBrowser,
     onStartTerminal,
+    searchScope,
     startTerminalDisabled,
-    startTerminalTrailing,
   }: {
     onOpenBrowser?: () => void;
     onStartTerminal?: () => void;
+    searchScope?: ReactNode;
     startTerminalDisabled?: boolean;
-    startTerminalTrailing?: ReactNode;
   }) => (
     <div data-testid="plugin-page-new-tab">
+      {searchScope}
       {onOpenBrowser ? (
         <button type="button" onClick={onOpenBrowser}>
           Open browser
@@ -509,7 +520,6 @@ vi.mock("@/components/secondary-panel/NewTabPage", () => ({
           >
             Start terminal
           </button>
-          {startTerminalTrailing}
         </>
       ) : null}
     </div>
@@ -1338,11 +1348,22 @@ describe("PluginPanelRightPanelHost", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Show right panel" }),
     );
-    fireEvent.pointerDown(
-      await screen.findByRole("button", { name: "Machine" }),
-      { button: 0 },
+    const machine = await screen.findByRole("button", { name: "Machine" });
+    expect(machine.textContent).toBe("Studio");
+    fireEvent.keyDown(machine, { key: "Enter" });
+    const laptop = (await screen.findAllByRole("group")).find(
+      (group) => group.firstElementChild?.textContent === "Laptop",
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: /Laptop/u }));
+    const laptopHome = laptop?.querySelector("[role=menuitem]");
+    if (!(laptopHome instanceof HTMLElement)) {
+      throw new Error("the Laptop home folder is missing");
+    }
+    fireEvent.click(laptopHome);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Machine" }).textContent).toBe(
+        "Laptop",
+      ),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Start terminal" }));
 
     await waitFor(() =>

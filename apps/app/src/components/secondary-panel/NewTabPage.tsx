@@ -25,6 +25,7 @@ export function NewTabPage({
   projectId,
   recentItemsThreadId,
   searchScope,
+  searchesNothing,
   showFileSearch,
   startTerminalDisabled,
   startTerminalTrailing,
@@ -55,6 +56,7 @@ export function NewTabPage({
         onSelect={onSelect}
         recentItemsThreadId={recentItemsThreadId}
         searchScope={searchScope}
+        searchesNothing={searchesNothing}
         showFileSearch={showFileSearch}
       />
     </div>

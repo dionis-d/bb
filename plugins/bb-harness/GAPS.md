@@ -106,18 +106,21 @@ Agreed as later work, in rough order of value.
   `environmentId` stays null. The Git plugin lists them under "Worktrees" in the thread context
   card and, grouped by machine, in the Info tab, each with its uncommitted lines or the state
   that stops bb reading it (a paused machine gets a Resume button and is never resumed
-  otherwise), and the Diff tab shows the changes of one, picked in a selector beside the
-  changes selector when there are several. Above the composer, the changed-files line adds
+  otherwise), and the Diff tab shows the changes of one, picked on a line above its toolbar
+  when there are several. Above the composer, the changed-files line adds
   the worktrees up and lists them, each opening the Diff tab on itself, and the pull request
   segment adds their pull requests up ("2 PRs · 1 failing") and lists them, a stacked one
   under its base; the card and the Info tab show the same list under "Pull requests", and
-  the card's Changes row is the total. A new tab's file search and Start terminal use the
-  worktree picked at the top of the new tab when there are several (Start terminal says
-  which), a terminal tab opened from it is titled with the worktree's tag
+  the card's Changes row is the total. The thread has one current place, shared by the new
+  tab's file search and Start terminal, the Diff tab, the composer's @-mentions, Open in
+  editor and the machine a linked file or image is read from: one of its worktrees, the
+  project's folder on a machine, or a machine's home folder, picked on the line above the
+  new tab's search (`docs/places.md`; plugins read it with `experimental_useThreadPlace`).
+  A terminal tab opened in a worktree is titled with the worktree's tag
   (`machine:folder/branch`) and a file tab carries it after the file's name, and a file link
   in the timeline opens in the worktree that holds its path. Not done: the sidebar's pull
-  request badge and the header's Commit button do not cover them; Open in editor is not
-  offered for their files; nothing attaches an environment by itself, so the project's own
+  request badge and the header's Commit button do not cover them; the current place lives
+  in the app session, so the agent and the CLI do not see it; nothing attaches an environment by itself, so the project's own
   checkout a thread ran commands in is listed only once it is attached; one pull request per
   environment, and a stack is told from the branches alone (GitHub's own stacks are not
   read).

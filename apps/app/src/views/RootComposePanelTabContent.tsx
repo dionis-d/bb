@@ -32,6 +32,7 @@ import {
   parseFileOpenerParams,
   type FileOpenerOriginalTab,
 } from "@/components/plugin/file-opener-tabs";
+import { PlacePicker } from "@bb/shared-ui/place-picker";
 import { useEnvironment } from "@/hooks/queries/environment-queries";
 import { useThreadStorageLocation } from "@/hooks/queries/thread-panel-queries";
 import { useLiveFileOpenTargets } from "@/hooks/useLiveFileOpenTargets";
@@ -42,6 +43,13 @@ import { useAppCommandHandler } from "@/components/commands/AppCommandProvider";
 import type { MarkdownPreviewLinkHandler } from "@/components/ui/markdown-link";
 
 export const ROOT_COMPOSE_FIXED_PANEL_STATE_ID = "root-compose";
+
+export interface RootComposePlace {
+  id: string;
+  label: string;
+  name: string;
+  title: string | null;
+}
 
 export type RootComposeTerminalTarget =
   | { kind: "environment"; environmentId: string }
@@ -72,6 +80,7 @@ interface RootComposePanelTabContentProps {
   rootPanelEnvironmentId: string | null;
   rootPanelThreadId: string | null;
   rootProjectHostId: string | null;
+  rootPlace: RootComposePlace | null;
   shouldAutoFocusNewTab: boolean;
   autoFocusTerminalId: string | null;
   tab: SecondaryFileFixedPanelTab;
@@ -145,6 +154,7 @@ export function RootComposePanelTabContent({
   rootPanelEnvironmentId,
   rootPanelThreadId,
   rootProjectHostId,
+  rootPlace,
   shouldAutoFocusNewTab,
   autoFocusTerminalId,
   tab,
@@ -217,6 +227,29 @@ export function RootComposePanelTabContent({
               : undefined
           }
           pluginActions={pluginActions}
+          searchScope={
+            rootPlace === null ? undefined : (
+              <PlacePicker
+                label={rootPlace.label}
+                groups={[
+                  {
+                    key: "composer",
+                    heading: null,
+                    options: [
+                      {
+                        id: rootPlace.id,
+                        name: rootPlace.name,
+                        ...(rootPlace.title === null
+                          ? {}
+                          : { title: rootPlace.title }),
+                      },
+                    ],
+                  },
+                ]}
+                value={rootPlace.id}
+              />
+            )
+          }
           showFileSearch={!isProjectless}
         />
       );

@@ -302,21 +302,6 @@
     white-space: nowrap;
   }
 
-  [data-new-tab-search-row] {
-    container: new-tab-search / inline-size;
-  }
-
-  @container new-tab-search (max-width: 26rem) {
-    [data-new-tab-worktree-picker] [data-promptbox-full-label] {
-      display: none !important;
-    }
-
-    [data-new-tab-worktree-picker] [data-promptbox-compact-label] {
-      display: block;
-      flex: 1 1 auto;
-    }
-  }
-
   @container promptbox (max-width: 30rem) {
     [data-composer-box] [data-promptbox-full-label],
     [data-composer-box] [data-promptbox-hide-compact] {

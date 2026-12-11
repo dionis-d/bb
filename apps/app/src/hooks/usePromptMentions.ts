@@ -38,6 +38,7 @@ export interface PromptMentionSource {
   threadStorageThreadId?: string;
   environmentId: string | null;
   hostId?: string | null;
+  searchesFiles?: boolean;
 }
 
 interface PromptMentionQuery {
@@ -141,7 +142,8 @@ export function usePromptMentions(
 
   const pathSearch = usePathSuggestions({
     projectId,
-    query: includeBuiltInSources ? query : null,
+    query:
+      includeBuiltInSources && options.searchesFiles !== false ? query : null,
     limit: PROMPT_MENTION_SOURCE_LIMIT,
     environmentId: options.environmentId,
     hostId: options.hostId,

@@ -8,6 +8,7 @@ interface ThreadTimelineNavigation {
   environmentId: string | null;
   hostId: string | null;
   onOpenLocalFileLink: ThreadTimelineLocalFileLinkHandler;
+  resolveFileHostId?: (absolutePath: string) => string | null;
   resolveMentionLink: PromptMentionLinkResolver;
   threadId?: string;
   workspaceRootPath: string | undefined;
@@ -21,6 +22,7 @@ export function ThreadTimelineNavigationProvider({
   environmentId,
   hostId,
   onOpenLocalFileLink,
+  resolveFileHostId,
   resolveMentionLink,
   threadId,
   workspaceRootPath,
@@ -30,6 +32,7 @@ export function ThreadTimelineNavigationProvider({
       environmentId,
       hostId,
       onOpenLocalFileLink,
+      resolveFileHostId,
       resolveMentionLink,
       threadId,
       workspaceRootPath,
@@ -38,6 +41,7 @@ export function ThreadTimelineNavigationProvider({
       environmentId,
       hostId,
       onOpenLocalFileLink,
+      resolveFileHostId,
       resolveMentionLink,
       threadId,
       workspaceRootPath,
@@ -61,6 +65,7 @@ export function useMessageLinkRouting(
   const navigation = useThreadTimelineNavigation();
   const hostId = navigation?.hostId ?? null;
   const onOpenLocalFileLink = navigation?.onOpenLocalFileLink;
+  const resolveFileHostId = navigation?.resolveFileHostId;
   const workspaceRootPath = navigation?.workspaceRootPath;
   return useMemo(() => {
     if (onOpenLocalFileLink === undefined && threadId === undefined) {
@@ -74,7 +79,12 @@ export function useMessageLinkRouting(
     if (threadId !== undefined) {
       routing.localImage = {
         absolutePaths: { kind: "trusted-host" },
-        resolveSrc: ({ path }) => buildThreadHostFileContentUrl(threadId, path),
+        resolveSrc: ({ path }) =>
+          buildThreadHostFileContentUrl(
+            threadId,
+            path,
+            resolveFileHostId?.(path) ?? null,
+          ),
         ...(relativePaths === undefined ? {} : { relativePaths }),
       };
     }
@@ -89,5 +99,11 @@ export function useMessageLinkRouting(
       };
     }
     return routing;
-  }, [hostId, onOpenLocalFileLink, threadId, workspaceRootPath]);
+  }, [
+    hostId,
+    onOpenLocalFileLink,
+    resolveFileHostId,
+    threadId,
+    workspaceRootPath,
+  ]);
 }

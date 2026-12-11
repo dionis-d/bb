@@ -14,6 +14,11 @@ interface UseComposerTypeaheadArgs {
   providerId: string;
   commandScope?: "new-thread" | "thread";
   environmentId: string | null;
+  mentionPlace?: {
+    environmentId: string | null;
+    hostId: string | null;
+    searchesFiles: boolean;
+  };
   currentThreadId: string;
   selectedProviderComposerActions:
     | readonly ProviderComposerAction[]
@@ -34,6 +39,7 @@ export function useComposerTypeahead({
   providerId,
   commandScope = "thread",
   environmentId,
+  mentionPlace,
   currentThreadId,
   selectedProviderComposerActions,
   threadProviderCommands,
@@ -55,7 +61,9 @@ export function useComposerTypeahead({
         source: {
           projectId: mentionSourceProjectId,
           currentThreadId,
-          environmentId,
+          environmentId: mentionPlace?.environmentId ?? environmentId,
+          hostId: mentionPlace?.hostId ?? null,
+          searchesFiles: mentionPlace?.searchesFiles ?? true,
           threadStorageThreadId: currentThreadId,
         },
         resolveLink: resolveMentionLink,
@@ -78,6 +86,7 @@ export function useComposerTypeahead({
       commandScope,
       currentThreadId,
       environmentId,
+      mentionPlace,
       mentionSourceProjectId,
       mentionTriggers,
       projectId,

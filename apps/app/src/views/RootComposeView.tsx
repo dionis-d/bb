@@ -19,6 +19,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useImmediateRouteNavigate } from "@/components/ui/app-route-anchor";
 import { useProviderDirectory } from "@/hooks/queries/system-queries";
 import {
+  environmentPlaceLabel,
+  environmentPlaceName,
   findLocalPathProjectSourceForHost,
   isAbsoluteHostPath,
   type EnvironmentStatus,
@@ -100,6 +102,7 @@ import {
 } from "@/components/secondary-panel/usePanelFiles";
 import { usePanelTerminals } from "@/components/secondary-panel/usePanelTerminals";
 import { useEnvironment } from "@/hooks/queries/environment-queries";
+import { useHosts } from "@/hooks/queries/host-queries";
 import { useHostProviderCliStatus } from "@/hooks/queries/system-queries";
 import { useProviderCliStatusRecheckOnFocus } from "@/hooks/useProviderCliStatusRecheckOnFocus";
 import {
@@ -178,6 +181,7 @@ import { RootComposePanelCommandHandlers } from "./RootComposePanelCommandHandle
 import {
   ROOT_COMPOSE_FIXED_PANEL_STATE_ID,
   RootComposePanelTabContent,
+  type RootComposePlace,
   type RootComposeTerminalTarget,
 } from "./RootComposePanelTabContent";
 import { openThread } from "@/lib/split-layout/openThread";
@@ -789,6 +793,45 @@ function RootComposeSurface({
         cwd: source.path,
       };
     }, [projectSources, rootPanelEnvironmentId, rootProjectHostId]);
+  const rootPlaceHosts = useHosts({
+    enabled: rootPanelHostPathTerminalTarget !== null,
+  }).data;
+  const placeProjectName = currentProject?.name ?? null;
+  const rootPanelPlace = useMemo<RootComposePlace | null>(() => {
+    if (rootPanelEnvironmentId !== null) {
+      if (rootPanelEnvironment === undefined) return null;
+      return {
+        id: rootPanelEnvironment.id,
+        label: environmentPlaceLabel(rootPanelEnvironment),
+        name: environmentPlaceName(rootPanelEnvironment),
+        title: rootPanelEnvironment.path,
+      };
+    }
+    const target = rootPanelHostPathTerminalTarget;
+    if (target === null || target.kind !== "host_path") return null;
+    if (target.cwd !== null) {
+      return {
+        id: `project:${target.hostId}`,
+        label: "Folder",
+        name: placeProjectName ?? target.cwd,
+        title: target.cwd,
+      };
+    }
+    return {
+      id: `machine:${target.hostId}`,
+      label: "Machine",
+      name:
+        rootPlaceHosts?.find((host) => host.id === target.hostId)?.name ??
+        target.hostId,
+      title: null,
+    };
+  }, [
+    placeProjectName,
+    rootPanelEnvironment,
+    rootPanelEnvironmentId,
+    rootPanelHostPathTerminalTarget,
+    rootPlaceHosts,
+  ]);
   const rootPanelTerminalTarget = useMemo<RootComposeTerminalTarget | null>(
     () =>
       rootPanelEnvironmentId !== null
@@ -1241,6 +1284,7 @@ function RootComposeSurface({
         rootPanelEnvironmentId={rootPanelEnvironmentId}
         rootPanelThreadId={rootPanelThreadId}
         rootProjectHostId={rootProjectHostId}
+        rootPlace={rootPanelPlace}
         shouldAutoFocusNewTab={shouldAutoFocusNewTab}
         autoFocusTerminalId={terminals.autoFocusTerminalId}
         tab={tab}
@@ -1264,6 +1308,7 @@ function RootComposeSurface({
       projectSources,
       projects,
       rootPanelEnvironmentId,
+      rootPanelPlace,
       rootPanelThreadId,
       rootPanelTerminalTarget,
       rootPluginPanelActions,

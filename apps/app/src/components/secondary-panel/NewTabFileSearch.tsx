@@ -68,6 +68,7 @@ export interface NewTabFileSearchProps {
   onSelect: (selection: FileSearchSelection) => void;
   recentItemsThreadId?: string | null;
   searchScope?: ReactNode;
+  searchesNothing?: boolean;
   showFileSearch?: boolean;
 }
 
@@ -546,6 +547,7 @@ export function NewTabFileSearch({
   onSelect,
   recentItemsThreadId,
   searchScope,
+  searchesNothing = false,
   showFileSearch = true,
 }: NewTabFileSearchProps) {
   const quickOpenShortcut = useAppCommandShortcut("file.quickOpen");
@@ -573,10 +575,10 @@ export function NewTabFileSearch({
     isDebouncing,
     isUnavailable,
   } = useFileSearchSuggestions({
-    projectId,
+    projectId: searchesNothing ? undefined : projectId,
     query,
     limit: FILE_SEARCH_LIMIT,
-    environmentId,
+    environmentId: searchesNothing ? null : environmentId,
     hostId,
     currentThreadId,
   });
@@ -757,21 +759,32 @@ export function NewTabFileSearch({
     ? getFileSearchEntryId(activeEntry)
     : undefined;
   const hasListbox = !isUnavailable && navigableEntries.length > 0;
-  const searchLabel =
-    actions.length > 0 ? "Search files and actions" : "Search files";
+  const searchLabel = searchesNothing
+    ? "Search actions"
+    : actions.length > 0
+      ? "Search files and actions"
+      : "Search files";
 
   const idleActions = <NewTabActions actions={actions} />;
 
+  const scopeLine =
+    searchScope === undefined ? null : (
+      <div className="-mb-1.5 flex min-w-0 justify-start">{searchScope}</div>
+    );
+
   if (!showFileSearch) {
-    return <div className="flex min-w-0 flex-col gap-3">{idleActions}</div>;
+    return (
+      <div className="flex min-w-0 flex-col gap-3">
+        {scopeLine}
+        {idleActions}
+      </div>
+    );
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div
-        data-new-tab-search-row=""
-        className="flex min-w-0 items-center gap-2"
-      >
+      {scopeLine}
+      <div data-new-tab-search-row="" className="flex min-w-0 items-center">
         <div className="relative min-w-0 flex-1">
           <Icon
             name="Search"
@@ -813,7 +826,6 @@ export function NewTabFileSearch({
             />
           ) : null}
         </div>
-        {searchScope}
       </div>
       {hasQuery ? null : idleActions}
       {isUnavailable ? (

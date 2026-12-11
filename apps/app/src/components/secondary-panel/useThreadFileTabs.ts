@@ -821,6 +821,9 @@ export function useThreadFileTabs({
       activeStorageFileTab?.path ?? activeStorageFileOpener?.path ?? null,
     activeWorkspaceFilePath:
       activeWorkspaceFileTab?.path ?? activeWorkspaceFileOpener?.path ?? null,
+    activeWorkspaceFileEnvironmentId:
+      activeWorkspaceFileTab?.environmentId ?? null,
+    activeHostFileHostId: activeHostFileTab?.hostId ?? null,
     browserTabs,
     clearActiveFileTabs,
     closeTab,

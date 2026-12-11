@@ -180,6 +180,11 @@
       "types": "./src/components/ui/option-display.tsx",
       "default": "./src/components/ui/option-display.tsx"
     },
+    "./place-picker": {
+      "source": "./src/components/ui/place-picker.tsx",
+      "types": "./src/components/ui/place-picker.tsx",
+      "default": "./src/components/ui/place-picker.tsx"
+    },
     "./overlay-trigger": {
       "source": "./src/components/ui/overlay-trigger.ts",
       "types": "./src/components/ui/overlay-trigger.ts",

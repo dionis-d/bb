@@ -22,6 +22,7 @@ import type { TerminalCreateTarget, ThreadResponse } from "@bb/server-contract";
 import { holdSidebarThreads } from "@/test/fixtures/related-threads";
 import { makeThreadResponse } from "@/test/fixtures/thread-responses";
 import { resetFixedPanelTabsStateForTest } from "@/lib/fixed-panel-tabs";
+import { resetPickedPlacesForTest } from "@/lib/place-store";
 import { resetPluginSlotStoreForTest } from "@/lib/plugin-slots";
 import { resetFocusedAppNavigationSurfacesForTest } from "@/lib/app-navigation-host";
 import { PluginActionContextProvider } from "@/lib/plugin-action-context-provider";
@@ -44,6 +45,33 @@ const fixtures = vi.hoisted(() => ({
     | import("@bb/server-contract").TerminalCreateTarget
     | null
     | undefined,
+  projectSources: [] as { hostId: string; path: string }[],
+}));
+
+vi.mock("@/hooks/queries/sidebar-navigation-query", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/hooks/queries/sidebar-navigation-query")
+  >()),
+  useSidebarNavigation: () => ({
+    data: {
+      projects: [
+        {
+          id: "proj_worktrees",
+          name: "app",
+          sources: fixtures.projectSources.map((source, index) => ({
+            id: `src_${index}`,
+            projectId: "proj_worktrees",
+            isDefault: index === 0,
+            createdAt: 0,
+            updatedAt: 0,
+            type: "local_path" as const,
+            ...source,
+          })),
+        },
+      ],
+      personalProject: { id: "proj_personal", name: "Personal", sources: [] },
+    },
+  }),
 }));
 
 vi.mock("@/lib/bb-desktop", async (importOriginal) => ({
@@ -333,10 +361,16 @@ function newTab() {
     location:
       screen
         .queryByTestId("new-tab")
-        ?.querySelector(
-          "[data-new-tab-worktree-picker] [data-promptbox-full-label]",
-        )?.textContent ?? null,
+        ?.querySelector("[data-place-picker] [data-place-name]")?.textContent ??
+      null,
   };
+}
+
+function menuHeadings(): (string | null | undefined)[] {
+  return screen
+    .getAllByRole("group")
+    .filter((group) => group.closest("[role=menu]") !== null)
+    .map((group) => group.firstElementChild?.textContent);
 }
 
 function tabTitles(): string[] {
@@ -364,6 +398,8 @@ beforeEach(() => {
   fixtures.hostsEnabled.length = 0;
   fixtures.storageListEnabled.length = 0;
   fixtures.terminalCreateTarget = undefined;
+  fixtures.projectSources = [];
+  resetPickedPlacesForTest();
 });
 
 afterEach(() => {
@@ -403,16 +439,19 @@ describe("the worktree a new terminal and file search use", () => {
     );
     const picker = newTab().picker;
     if (picker === null) throw new Error("the worktree picker was not drawn");
-    expect(newTab().location).toBe("env_new · one");
+    expect(newTab().location).toBe("env_new");
     expect(screen.getByTestId("start-terminal-trailing").textContent).toBe("");
 
     fireEvent.keyDown(picker, { key: "Enter" });
     const options = await screen.findAllByRole("menuitem");
     expect(options.map((option) => option.textContent)).toEqual([
-      "env_new · one/work/env_new",
-      "env_old · two/work/env_old",
+      "env_new",
+      "Home folder",
+      "env_old",
+      "Home folder",
     ]);
-    const other = options[1];
+    expect(menuHeadings()).toEqual(["one", "two"]);
+    const other = options[2];
     if (other === undefined) throw new Error("the second worktree is missing");
     fireEvent.click(other);
 
@@ -428,7 +467,7 @@ describe("the worktree a new terminal and file search use", () => {
       }),
     );
 
-    expect(newTab().location).toBe("env_old · two");
+    expect(newTab().location).toBe("env_old");
 
     fireEvent.click(screen.getByRole("button", { name: "open found file" }));
     await waitFor(() =>
@@ -436,7 +475,7 @@ describe("the worktree a new terminal and file search use", () => {
     );
   });
 
-  it("uses the only worktree without asking, and leaves its tabs untagged", async () => {
+  it("uses the only worktree until another place is picked, and leaves its tabs untagged", async () => {
     mount({
       thread: { environmentId: null, workEnvironmentIds: ["env_only"] },
       environments: [environment("env_only")],
@@ -452,10 +491,10 @@ describe("the worktree a new terminal and file search use", () => {
           threadId: THREAD_ID,
           environmentId: "env_only",
         },
-        picker: null,
-        location: "env_only · one",
+        location: "env_only",
       }),
     );
+    expect(newTab().picker).not.toBeNull();
     expect(screen.getByTestId("start-terminal-trailing").textContent).toBe("");
 
     fireEvent.click(screen.getByRole("button", { name: "open found file" }));
@@ -494,10 +533,14 @@ describe("the worktree a new terminal and file search use", () => {
     fireEvent.keyDown(picker, { key: "Enter" });
     const options = await screen.findAllByRole("menuitem");
     expect(options.map((option) => option.textContent)).toEqual([
-      "env_offline · twoOffline",
-      "env_up · one/work/env_up",
+      "env_offlineOffline",
+      "Home folderOffline",
+      "env_up",
+      "Home folder",
     ]);
+    expect(menuHeadings()).toEqual(["two", "one"]);
     expect(options[0]?.getAttribute("aria-disabled")).toBe("true");
+    expect(options[1]?.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("offers no terminal and searches nothing while the only worktree's machine is offline", async () => {
@@ -553,10 +596,11 @@ describe("the worktree a new terminal and file search use", () => {
     await waitFor(() =>
       expect(newTab()).toMatchObject({
         searchEnvironment: "",
-        searchHost: "",
+        searchHost: "host_one",
         canStartTerminal: true,
         terminal: { kind: "thread", threadId: THREAD_ID, hostId: "host_one" },
         picker: null,
+        location: "one",
       }),
     );
     expect(worktreeReads()).toEqual([]);
@@ -567,10 +611,11 @@ describe("the worktree a new terminal and file search use", () => {
     fireEvent.keyDown(machinePicker, { key: "Enter" });
     const options = await screen.findAllByRole("menuitem");
     expect(options.map((option) => option.textContent)).toEqual([
-      "offOffline",
-      "one",
-      "two",
+      "Home folderOffline",
+      "Home folder",
+      "Home folder",
     ]);
+    expect(menuHeadings()).toEqual(["off", "one", "two"]);
     expect(options[0]?.getAttribute("aria-disabled")).toBe("true");
     const other = options[2];
     if (other === undefined) throw new Error("the second machine is missing");
@@ -583,6 +628,60 @@ describe("the worktree a new terminal and file search use", () => {
         hostId: "host_two",
       }),
     );
+  });
+
+  it("works in the project's folder on a machine when the thread made no worktree", async () => {
+    fixtures.projectSources = [
+      { hostId: "host_one", path: "/src/app" },
+      { hostId: "host_two", path: "/home/two/app" },
+    ];
+    mount({
+      thread: { environmentId: null, workEnvironmentIds: [] },
+      hosts: TWO_MACHINES,
+    });
+
+    await openNewTab();
+    await waitFor(() =>
+      expect(newTab()).toMatchObject({
+        searchEnvironment: "",
+        searchHost: "host_one",
+        canStartTerminal: true,
+        terminal: {
+          kind: "thread",
+          threadId: THREAD_ID,
+          hostId: "host_one",
+          cwd: "/src/app",
+        },
+        location: "app",
+      }),
+    );
+    const picker = screen.getByRole("button", { name: "Folder" });
+    fireEvent.keyDown(picker, { key: "Enter" });
+    const options = await screen.findAllByRole("menuitem");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "appProject",
+      "Home folder",
+      "appProject",
+      "Home folder",
+    ]);
+    expect(menuHeadings()).toEqual(["one", "two"]);
+    const other = options[2];
+    if (other === undefined) throw new Error("the second folder is missing");
+    fireEvent.click(other);
+
+    await waitFor(() =>
+      expect(newTab()).toMatchObject({
+        searchHost: "host_two",
+        terminal: {
+          kind: "thread",
+          threadId: THREAD_ID,
+          hostId: "host_two",
+          cwd: "/home/two/app",
+        },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "open found file" }));
+    await waitFor(() => expect(tabTitles()).toEqual([":a.ts"]));
   });
 
   it("offers no terminal for a thread with no environment while no machine is online", async () => {

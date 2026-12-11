@@ -108,10 +108,12 @@ export function buildThreadStorageRawContentUrl(
 export function buildThreadHostFileContentUrl(
   threadId: string,
   absolutePath: string,
+  hostId: string | null = null,
 ): string {
   return toRelativeUrl(
     apiClient.threads[":id"]["host-files"][":filePath{.+}"].$url({
       param: { id: threadId, filePath: encodeHostFilePath(absolutePath) },
+      query: hostId === null ? {} : { hostId },
     }),
   );
 }

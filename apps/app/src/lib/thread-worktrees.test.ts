@@ -11,6 +11,8 @@ function worktree(overrides: Partial<ThreadWorktree> & { id: string }) {
     hostId: "host_one",
     machineName: null,
     name: overrides.id,
+    label: "Worktree",
+    extraFolderCount: 0,
     path: `/work/${overrides.id}`,
     tag: overrides.id,
     unavailableLabel: null,

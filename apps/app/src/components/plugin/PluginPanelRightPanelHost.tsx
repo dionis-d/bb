@@ -96,10 +96,9 @@ import {
   type AppFixedTabDestination,
 } from "@/lib/app-fixed-tab-navigation";
 import { useOptionalPaneContext } from "@/views/thread-detail/PaneContext";
-import {
-  resolveTerminalHost,
-  TerminalHostSelector,
-} from "@/components/secondary-panel/TerminalHostSelector";
+import { resolveTerminalHost } from "@/components/secondary-panel/TerminalHostSelector";
+import { PlacePicker } from "@bb/shared-ui/place-picker";
+import { machinePlace, placePickerGroups } from "@/lib/places";
 import { getPluginPagePanelStateId } from "./plugin-page-panel-state";
 import { PluginPanelTabContent } from "./PluginPanelActions";
 import { PluginDetailRouteNavigationProvider } from "@/components/ui/app-route-anchor";
@@ -712,13 +711,22 @@ export function PluginPanelRightPanelHost({
               pluginActions={pluginActions}
               showFileSearch={false}
               startTerminalDisabled={!terminals.canStart}
-              startTerminalTrailing={
-                <TerminalHostSelector
-                  hosts={terminalHosts}
-                  isLoading={hostsQuery.isLoading}
-                  onChange={setPreferredTerminalHostId}
-                  selectedHostId={selectedTerminalHost?.id ?? null}
-                />
+              searchScope={
+                selectedTerminalHost === null ? undefined : (
+                  <PlacePicker
+                    label="Machine"
+                    groups={placePickerGroups(terminalHosts.map(machinePlace))}
+                    value={machinePlace(selectedTerminalHost).id}
+                    onChange={(placeId) => {
+                      const host = terminalHosts.find(
+                        (candidate) => machinePlace(candidate).id === placeId,
+                      );
+                      if (host !== undefined) {
+                        setPreferredTerminalHostId(host.id);
+                      }
+                    }}
+                  />
+                )
               }
             />
           );
@@ -764,7 +772,6 @@ export function PluginPanelRightPanelHost({
       panelPath,
       pluginId,
       subPath,
-      hostsQuery.isLoading,
       isOpen,
       openBrowser,
       panelState.secondary.isOpen,

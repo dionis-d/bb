@@ -75,17 +75,17 @@ import { useThreadTimelineSubscription } from "@/hooks/queries/thread-detail-que
 import { usePanelBrowser } from "@/components/secondary-panel/usePanelBrowser";
 import { usePanelFiles } from "@/components/secondary-panel/usePanelFiles";
 import { usePanelTerminals } from "@/components/secondary-panel/usePanelTerminals";
-import { WorktreePicker } from "@/components/secondary-panel/WorktreePicker";
 import {
-  resolveTerminalHost,
-  TerminalHostSelector,
-} from "@/components/secondary-panel/TerminalHostSelector";
-import { useSystemConfig } from "@/hooks/queries/system-queries";
-import {
-  resolvePickedWorktree,
+  findWorktreeForPath,
   resolveWorktreeFileLink,
-  useThreadWorktrees,
 } from "@/lib/thread-worktrees";
+import { useThreadPlaces } from "@/hooks/useThreadPlaces";
+import {
+  placeFileSearchSelection,
+  placePickerGroups,
+  placeTerminalTarget,
+} from "@/lib/places";
+import { PlacePicker } from "@bb/shared-ui/place-picker";
 import {
   findEnvironmentDisplayProvider,
   getEnvironmentSummaryChrome,
@@ -294,11 +294,19 @@ function ThreadDetailViewInternal(
     staleTime: 5_000,
   });
   const environment = environmentQuery.data;
-  const worktrees = useThreadWorktrees(thread, {
+  const {
+    places,
+    current: currentPlace,
+    pick: pickThreadPlace,
+    worktrees,
+  } = useThreadPlaces(thread, {
     enabled: hasThreadDetailBootstrapSettled,
   });
-  const [pickedWorktreeId, setPickedWorktreeId] = useState<string | null>(null);
-  const pickedWorktree = resolvePickedWorktree(worktrees, pickedWorktreeId);
+  const pickedWorktree =
+    currentPlace?.kind === "environment"
+      ? (worktrees.find((worktree) => worktree.id === currentPlace.id) ?? null)
+      : null;
+  const placeGroups = useMemo(() => placePickerGroups(places), [places]);
   const workspaceTags = useMemo<ReadonlyMap<string, string>>(
     () =>
       new Map(
@@ -399,7 +407,9 @@ function ThreadDetailViewInternal(
     activeBrowserTab,
     activeHostFileLineRange,
     activeHostFilePath,
+    activeHostFileHostId,
     activeStorageFilePath,
+    activeWorkspaceFileEnvironmentId,
     activeWorkspaceFilePath,
     browserTabs,
     clearActiveFileTabs,
@@ -598,31 +608,9 @@ function ThreadDetailViewInternal(
     id: thread?.id ?? "",
     projectId: thread?.projectId ?? projectId,
   });
-  const opensMachineTerminal =
-    thread?.environmentId === null && thread.workEnvironmentIds.length === 0;
-  const machineTerminalHostsQuery = useHosts({
-    enabled: hasThreadDetailBootstrapSettled && opensMachineTerminal,
-  });
-  const machineTerminalHosts = useMemo(
-    () => selectHosts(machineTerminalHostsQuery.data, "persistent"),
-    [machineTerminalHostsQuery.data],
-  );
-  const primaryHostId =
-    useSystemConfig({ enabled: opensMachineTerminal }).data?.primaryHostId ??
-    null;
-  const [preferredTerminalHostId, setPreferredTerminalHostId] = useState<
-    string | null
-  >(null);
-  const machineTerminalHost = opensMachineTerminal
-    ? resolveTerminalHost({
-        hosts: machineTerminalHosts,
-        preferredHostId: preferredTerminalHostId,
-        primaryHostId,
-      })
-    : null;
   const canCreateTerminal =
     thread?.environmentId === null
-      ? pickedWorktree !== null || machineTerminalHost?.status === "connected"
+      ? currentPlace !== null
       : !executionUnavailable &&
         thread?.environmentId !== undefined &&
         environment?.status === "ready" &&
@@ -907,23 +895,16 @@ function ThreadDetailViewInternal(
     (session: TerminalSession) => session.threadId === threadId,
     [threadId],
   );
-  const terminalWorktreeId = pickedWorktree?.id ?? null;
-  const terminalMachineHostId =
-    terminalWorktreeId === null ? (machineTerminalHost?.id ?? null) : null;
   const terminalCreateTarget = useMemo<TerminalCreateTarget | null>(
     () =>
       canCreateTerminal && threadId !== undefined
         ? {
             kind: "thread",
             threadId,
-            ...(terminalWorktreeId !== null
-              ? { environmentId: terminalWorktreeId }
-              : terminalMachineHostId !== null
-                ? { hostId: terminalMachineHostId }
-                : {}),
+            ...placeTerminalTarget(currentPlace),
           }
         : null,
-    [canCreateTerminal, terminalMachineHostId, terminalWorktreeId, threadId],
+    [canCreateTerminal, currentPlace, threadId],
   );
   const terminals = usePanelTerminals({
     panelStateId: threadId,
@@ -1036,11 +1017,15 @@ function ThreadDetailViewInternal(
     workspacePreviewRootPath ?? pickedWorktree?.path ?? null;
   const fileSearchWorktree = useMemo(
     () =>
-      pickedWorktree === null
+      currentPlace === null || thread?.environmentId !== null
         ? null
-        : { id: pickedWorktree.id, hostId: pickedWorktree.hostId },
-    [pickedWorktree],
+        : { id: currentPlace.id, hostId: currentPlace.hostId },
+    [currentPlace, thread?.environmentId],
   );
+  const searchedProjectFolder =
+    thread?.environmentId === null && currentPlace?.kind === "project-folder"
+      ? currentPlace
+      : null;
   const {
     openLink: openThreadLocalFileLink,
     openTargets: {
@@ -1055,6 +1040,7 @@ function ThreadDetailViewInternal(
     threadStorageRootPath,
   } = useThreadFileLinkOpener({
     environment,
+    hostlessHostId: currentPlace?.hostId ?? null,
     isHostless: thread?.environmentId === null,
     openFilePreview: openLiveFilePreview,
     threadId,
@@ -1070,12 +1056,23 @@ function ThreadDetailViewInternal(
     },
     [openLiveFilePreview, openThreadLocalFileLink, worktrees],
   );
+  const resolveThreadFileHostId = useMemo(
+    () =>
+      thread?.environmentId === null
+        ? (absolutePath: string) =>
+            findWorktreeForPath(worktrees, absolutePath)?.worktree.hostId ??
+            currentPlace?.hostId ??
+            null
+        : undefined,
+    [currentPlace?.hostId, thread?.environmentId, worktrees],
+  );
   const handleSelectFileSearchResult = useCallback(
     (selection: FileSearchSelection) => {
+      const placed = placeFileSearchSelection(selection, searchedProjectFolder);
       selectFileSearchResult(
-        selection.source === "host"
+        placed.source === "host"
           ? resolveThreadLocalFilePath({
-              path: selection.path,
+              path: placed.path,
               threadStorage:
                 threadStorageRootPath === null
                   ? null
@@ -1085,7 +1082,7 @@ function ThreadDetailViewInternal(
                   ? null
                   : { rootPath: fileSearchRootPath },
             })
-          : selection,
+          : placed,
         fileSearchWorktree,
       );
       openCompactDrawer();
@@ -1094,6 +1091,7 @@ function ThreadDetailViewInternal(
       fileSearchRootPath,
       fileSearchWorktree,
       openCompactDrawer,
+      searchedProjectFolder,
       selectFileSearchResult,
       threadStorageRootPath,
     ],
@@ -1111,8 +1109,13 @@ function ThreadDetailViewInternal(
     openFilePreview: openLiveFilePreview,
     openLocalFileLink: handleOpenTimelineLocalFileLink,
   });
-  const workspaceFileEnvironmentId = thread?.environmentId ?? null;
-  const environmentHostId = environment?.hostId ?? null;
+  const workspaceFileEnvironmentId =
+    thread?.environmentId ?? activeWorkspaceFileEnvironmentId ?? null;
+  const environmentHostId =
+    environment?.hostId ??
+    (thread?.environmentId === null
+      ? (activeHostFileHostId ?? currentPlace?.hostId ?? null)
+      : null);
   const workspaceFileRoot = useMemo<LiveFileRoot | null>(
     () =>
       workspaceFileEnvironmentId
@@ -1175,6 +1178,8 @@ function ThreadDetailViewInternal(
         canOpenWorkspace: canOpenPreferredDirectoryTarget,
         environment,
         hasWorkspaceOpenTargets: directoryOpenTargets.length > 0,
+        placePath:
+          thread?.environmentId === null ? (currentPlace?.path ?? null) : null,
       });
   useAppCommandHandler("workspace.openPreferred", () => {
     if (!isFocused) return false;
@@ -1550,18 +1555,21 @@ function ThreadDetailViewInternal(
             }
             projectId={projectId ?? undefined}
             environmentId={thread.environmentId ?? pickedWorktree?.id ?? null}
+            hostId={searchedProjectFolder?.hostId ?? null}
+            searchesNothing={
+              thread.environmentId === null && currentPlace?.kind === "machine"
+            }
             searchScope={
-              worktrees.length > 0 ? (
-                <WorktreePicker
-                  onChange={setPickedWorktreeId}
-                  selectedId={pickedWorktree?.id ?? null}
-                  worktrees={worktrees}
+              thread.environmentId === null && currentPlace !== null ? (
+                <PlacePicker
+                  label={currentPlace.label}
+                  groups={placeGroups}
+                  value={currentPlace.id}
+                  onChange={pickThreadPlace}
                 />
               ) : undefined
             }
-            hostPathHostId={
-              environment?.hostId ?? pickedWorktree?.hostId ?? null
-            }
+            hostPathHostId={environment?.hostId ?? currentPlace?.hostId ?? null}
             currentThreadId={thread.id}
             onAutoFocusHandled={handleNewTabAutoFocusHandled}
             onSelect={handleSelectFileSearchResult}
@@ -1576,16 +1584,6 @@ function ThreadDetailViewInternal(
                     terminals.start();
                   }
                 : undefined
-            }
-            startTerminalTrailing={
-              opensMachineTerminal ? (
-                <TerminalHostSelector
-                  hosts={machineTerminalHosts}
-                  isLoading={machineTerminalHostsQuery.isLoading}
-                  onChange={setPreferredTerminalHostId}
-                  selectedHostId={machineTerminalHost?.id ?? null}
-                />
-              ) : undefined
             }
             pluginActions={pluginPanelActions}
           />
@@ -1720,6 +1718,7 @@ function ThreadDetailViewInternal(
         environmentId={thread.environmentId}
         hostId={environment?.hostId ?? null}
         onOpenLocalFileLink={handleOpenTimelineLocalFileLink}
+        resolveFileHostId={resolveThreadFileHostId}
         resolveMentionLink={resolveMentionLink}
         threadId={thread.id}
         workspaceRootPath={environment?.path ?? undefined}
