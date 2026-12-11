@@ -4071,7 +4071,9 @@ function startCompaction(
     method: "session/prompt",
     params: {
       sessionId: session.providerThreadId,
-      prompt: [{ type: "text", text: session.dialect.compactionCommand ?? "/compact" }],
+      prompt: [
+        { type: "text", text: session.dialect.compactionCommand ?? "/compact" },
+      ],
     },
     resultSchema: acpPromptResultSchema,
   });

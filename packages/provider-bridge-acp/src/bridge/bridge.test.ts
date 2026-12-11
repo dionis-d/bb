@@ -5014,7 +5014,7 @@ describe("acp bridge", () => {
     });
     expect((await waitForResponse(id)).error).toBeUndefined();
     await waitForTurnCompleted();
-    await completeTurnWith(providerThreadId, "/compact", {});
+    await completeTurnWith(providerThreadId, "/compact", executionOptions({}));
     expect(loggedPrompts(promptLog)).toEqual(["/compress", "/compact"]);
   });
 

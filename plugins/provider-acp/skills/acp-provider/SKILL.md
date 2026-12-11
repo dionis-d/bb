@@ -179,6 +179,8 @@ OpenCode, Grok Build, and Antigravity ACP support the core `bb thread compact`
 command; fx ACP does not expose compatible compaction (fx answers `/compact` with a summary but keeps the context). Check the actual agent's capabilities
 before attempting provider-specific recovery.
 
+Plugin dialects can set `compactionCommand` to the native command used by `bb thread compact`, such as `/compress`. The default is `/compact`. Verify the agent compacts its history before advertising manual compaction.
+
 Some agents report compaction through a vendor extension instead: a
 `<namespace>/compaction` key in session update `_meta` (OpenCode 2.x's
 `opencode/compaction`) or a top-level `_<namespace>/compaction` notification
