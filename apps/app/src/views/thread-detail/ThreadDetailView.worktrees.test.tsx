@@ -111,14 +111,14 @@ vi.mock(
     >()),
     LazyNewTabPage: ({
       environmentId,
-      header,
+      searchScope,
       hostPathHostId,
       onSelect,
       onStartTerminal,
       startTerminalTrailing,
     }: {
       environmentId: string | null;
-      header?: ReactNode;
+      searchScope?: ReactNode;
       hostPathHostId?: string | null;
       onSelect: (selection: { source: "workspace"; path: string }) => void;
       onStartTerminal?: () => void;
@@ -130,7 +130,7 @@ vi.mock(
         data-search-host-id={hostPathHostId ?? ""}
         data-can-start-terminal={String(onStartTerminal !== undefined)}
       >
-        {header}
+        {searchScope}
         <span data-testid="start-terminal-trailing">
           {startTerminalTrailing}
         </span>
@@ -248,6 +248,7 @@ function environment(id: string, overrides: Partial<Environment> = {}) {
     hostId: "host_one",
     path: `/work/${id}`,
     branchName: `bb/${id}`,
+    name: id,
     ...overrides,
   });
 }
@@ -329,6 +330,12 @@ function newTab() {
     canStartTerminal: page.dataset.canStartTerminal === "true",
     terminal: fixtures.terminalCreateTarget as TerminalCreateTarget | null,
     picker: screen.queryByRole("button", { name: "Worktree" }),
+    location:
+      screen
+        .queryByTestId("new-tab")
+        ?.querySelector(
+          "[data-new-tab-worktree-picker] [data-promptbox-full-label]",
+        )?.textContent ?? null,
   };
 }
 
@@ -396,16 +403,14 @@ describe("the worktree a new terminal and file search use", () => {
     );
     const picker = newTab().picker;
     if (picker === null) throw new Error("the worktree picker was not drawn");
-    expect(picker.textContent).toBe("one:env_new/bb/env_new");
-    expect(screen.getByTestId("start-terminal-trailing").textContent).toBe(
-      "in one:env_new/bb/env_new",
-    );
+    expect(newTab().location).toBe("env_new · one");
+    expect(screen.getByTestId("start-terminal-trailing").textContent).toBe("");
 
     fireEvent.keyDown(picker, { key: "Enter" });
     const options = await screen.findAllByRole("menuitem");
     expect(options.map((option) => option.textContent)).toEqual([
-      "one:env_new/bb/env_new",
-      "two:env_old/bb/env_old",
+      "env_new · one/work/env_new",
+      "env_old · two/work/env_old",
     ]);
     const other = options[1];
     if (other === undefined) throw new Error("the second worktree is missing");
@@ -423,9 +428,7 @@ describe("the worktree a new terminal and file search use", () => {
       }),
     );
 
-    expect(screen.getByTestId("start-terminal-trailing").textContent).toBe(
-      "in two:env_old/bb/env_old",
-    );
+    expect(newTab().location).toBe("env_old · two");
 
     fireEvent.click(screen.getByRole("button", { name: "open found file" }));
     await waitFor(() =>
@@ -450,6 +453,7 @@ describe("the worktree a new terminal and file search use", () => {
           environmentId: "env_only",
         },
         picker: null,
+        location: "env_only · one",
       }),
     );
     expect(screen.getByTestId("start-terminal-trailing").textContent).toBe("");
@@ -490,8 +494,8 @@ describe("the worktree a new terminal and file search use", () => {
     fireEvent.keyDown(picker, { key: "Enter" });
     const options = await screen.findAllByRole("menuitem");
     expect(options.map((option) => option.textContent)).toEqual([
-      "two:env_offline/bb/env_offlineOffline",
-      "one:env_up/bb/env_up",
+      "env_offline · twoOffline",
+      "env_up · one/work/env_up",
     ]);
     expect(options[0]?.getAttribute("aria-disabled")).toBe("true");
   });

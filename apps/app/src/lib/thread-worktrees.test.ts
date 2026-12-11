@@ -9,6 +9,8 @@ import {
 function worktree(overrides: Partial<ThreadWorktree> & { id: string }) {
   return {
     hostId: "host_one",
+    machineName: null,
+    name: overrides.id,
     path: `/work/${overrides.id}`,
     tag: overrides.id,
     unavailableLabel: null,

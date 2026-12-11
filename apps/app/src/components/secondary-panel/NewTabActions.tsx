@@ -324,7 +324,7 @@ function NewTabActionRow({ action, dragHandle }: NewTabActionRowProps) {
       </button>
       <AppCommandShortcutHint shortcut={action.shortcut} />
       {action.trailing !== null ? (
-        <div className="relative flex min-w-0 shrink-0 items-center">
+        <div className="relative -my-1 flex min-w-0 shrink-0 items-center">
           {action.trailing}
         </div>
       ) : null}

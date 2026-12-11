@@ -67,6 +67,7 @@ export interface NewTabFileSearchProps {
   onAutoFocusHandled: () => void;
   onSelect: (selection: FileSearchSelection) => void;
   recentItemsThreadId?: string | null;
+  searchScope?: ReactNode;
   showFileSearch?: boolean;
 }
 
@@ -544,6 +545,7 @@ export function NewTabFileSearch({
   onAutoFocusHandled,
   onSelect,
   recentItemsThreadId,
+  searchScope,
   showFileSearch = true,
 }: NewTabFileSearchProps) {
   const quickOpenShortcut = useAppCommandShortcut("file.quickOpen");
@@ -766,46 +768,52 @@ export function NewTabFileSearch({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="relative min-w-0">
-        <Icon
-          name="Search"
-          className={cn(
-            "pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground",
-            COARSE_POINTER_ICON_SIZE_CLASS,
-          )}
-        />
-        <Input
-          ref={inputRef}
-          data-panel-new-tab-item=""
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={handleLauncherKeyDown}
-          disabled={isUnavailable}
-          role="combobox"
-          aria-label={
-            quickOpenShortcut
-              ? `${searchLabel} (${quickOpenShortcut.label})`
-              : searchLabel
-          }
-          aria-keyshortcuts={quickOpenShortcut?.ariaKeyshortcuts}
-          aria-autocomplete="list"
-          aria-expanded={hasListbox}
-          aria-controls={hasListbox ? listboxId : undefined}
-          aria-activedescendant={hasListbox ? activeEntryId : undefined}
-          placeholder={isUnavailable ? "No searchable source" : searchLabel}
-          className={cn(
-            "h-8 pl-8 pr-8 focus-visible:border-input focus-visible:ring-0 max-md:pointer-coarse:h-10",
-            COARSE_POINTER_TEXT_SM_CLASS,
-          )}
-        />
-        {isDebouncing ? (
-          <ActivityMotion
-            motion="spin"
-            icon="Spinner"
-            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-            iconClassName={COARSE_POINTER_COMPACT_ICON_SIZE_CLASS}
+      <div
+        data-new-tab-search-row=""
+        className="flex min-w-0 items-center gap-2"
+      >
+        <div className="relative min-w-0 flex-1">
+          <Icon
+            name="Search"
+            className={cn(
+              "pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground",
+              COARSE_POINTER_ICON_SIZE_CLASS,
+            )}
           />
-        ) : null}
+          <Input
+            ref={inputRef}
+            data-panel-new-tab-item=""
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={handleLauncherKeyDown}
+            disabled={isUnavailable}
+            role="combobox"
+            aria-label={
+              quickOpenShortcut
+                ? `${searchLabel} (${quickOpenShortcut.label})`
+                : searchLabel
+            }
+            aria-keyshortcuts={quickOpenShortcut?.ariaKeyshortcuts}
+            aria-autocomplete="list"
+            aria-expanded={hasListbox}
+            aria-controls={hasListbox ? listboxId : undefined}
+            aria-activedescendant={hasListbox ? activeEntryId : undefined}
+            placeholder={isUnavailable ? "No searchable source" : searchLabel}
+            className={cn(
+              "h-8 pl-8 pr-8 focus-visible:border-input focus-visible:ring-0 max-md:pointer-coarse:h-10",
+              COARSE_POINTER_TEXT_SM_CLASS,
+            )}
+          />
+          {isDebouncing ? (
+            <ActivityMotion
+              motion="spin"
+              icon="Spinner"
+              className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              iconClassName={COARSE_POINTER_COMPACT_ICON_SIZE_CLASS}
+            />
+          ) : null}
+        </div>
+        {searchScope}
       </div>
       {hasQuery ? null : idleActions}
       {isUnavailable ? (

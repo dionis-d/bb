@@ -17,6 +17,8 @@ import { formatWorkspaceTag } from "@/lib/workspace-tag";
 export interface ThreadWorktree {
   id: string;
   hostId: string;
+  machineName: string | null;
+  name: string;
   path: string | null;
   tag: string;
   unavailableLabel: string | null;
@@ -73,6 +75,8 @@ export function useThreadWorktrees(
       return {
         id: environment.id,
         hostId: environment.hostId,
+        machineName: host?.name ?? null,
+        name: environment.name ?? environment.branchName ?? environment.id,
         path: environment.path,
         tag: formatWorkspaceTag({
           branchName: environment.branchName,

@@ -1550,8 +1550,8 @@ function ThreadDetailViewInternal(
             }
             projectId={projectId ?? undefined}
             environmentId={thread.environmentId ?? pickedWorktree?.id ?? null}
-            header={
-              worktrees.length > 1 ? (
+            searchScope={
+              worktrees.length > 0 ? (
                 <WorktreePicker
                   onChange={setPickedWorktreeId}
                   selectedId={pickedWorktree?.id ?? null}
@@ -1585,13 +1585,6 @@ function ThreadDetailViewInternal(
                   onChange={setPreferredTerminalHostId}
                   selectedHostId={machineTerminalHost?.id ?? null}
                 />
-              ) : worktrees.length > 1 && pickedWorktree !== null ? (
-                <span
-                  data-start-terminal-worktree=""
-                  className="min-w-0 truncate text-xs text-muted-foreground"
-                >
-                  in {pickedWorktree.tag}
-                </span>
               ) : undefined
             }
             pluginActions={pluginPanelActions}

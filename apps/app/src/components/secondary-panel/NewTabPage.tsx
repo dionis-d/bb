@@ -8,13 +8,12 @@ import {
 type NewTabPageFileSearchProps = Omit<NewTabFileSearchProps, "actions">;
 
 type NewTabPageProps = NewTabPageFileSearchProps &
-  UseNewTabActionsArgs & { header?: ReactNode };
+  UseNewTabActionsArgs & { searchScope?: ReactNode };
 
 export function NewTabPage({
   autoFocus,
   currentThreadId,
   environmentId,
-  header,
   hostId,
   hostPathHostId,
   initialQuery,
@@ -25,6 +24,7 @@ export function NewTabPage({
   pluginActions,
   projectId,
   recentItemsThreadId,
+  searchScope,
   showFileSearch,
   startTerminalDisabled,
   startTerminalTrailing,
@@ -42,7 +42,6 @@ export function NewTabPage({
       data-panel-new-tab-page=""
       className="flex min-h-full flex-col gap-3 bg-sidebar px-4 pb-3 pt-1"
     >
-      {header}
       <NewTabFileSearch
         projectId={projectId}
         environmentId={environmentId}
@@ -55,6 +54,7 @@ export function NewTabPage({
         onAutoFocusHandled={onAutoFocusHandled}
         onSelect={onSelect}
         recentItemsThreadId={recentItemsThreadId}
+        searchScope={searchScope}
         showFileSearch={showFileSearch}
       />
     </div>
