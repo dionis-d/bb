@@ -70,7 +70,6 @@ export interface AcpDialect {
     params: unknown,
   ): AcpClientRequestOutcome | undefined;
   maintenance?: AcpMaintenanceDialect;
-  /** Prompt sent for bb's builtin compaction action. Defaults to /compact. */
   readonly compactionCommand?: string;
   presentModel?(model: AvailableModel): AvailableModel;
   modelSupportFromSessionModels?(
