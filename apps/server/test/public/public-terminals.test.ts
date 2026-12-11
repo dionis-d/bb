@@ -1205,6 +1205,42 @@ describe("public terminal routes", () => {
     expect(
       apiErrorSchema.parse(await readJson(runsInEnvironment)),
     ).toMatchObject({ code: "invalid_request" });
+
+    const folderWithoutMachine = await post({
+      kind: "thread",
+      threadId: serverThread.id,
+      cwd: "/srv/app",
+    });
+    expect(folderWithoutMachine.status).toBe(400);
+    expect(
+      apiErrorSchema.parse(await readJson(folderWithoutMachine)),
+    ).toMatchObject({ code: "invalid_request" });
+
+    const inFolderPromise = post({
+      kind: "thread",
+      threadId: serverThread.id,
+      hostId: fixture.host.id,
+      cwd: "/srv/app",
+    });
+    const folderOpen = await waitForDaemonMessage(fixture.socket, 3);
+    if (folderOpen.type !== "terminal.open") {
+      throw new Error(`Expected terminal.open, received ${folderOpen.type}`);
+    }
+    expect(folderOpen).toMatchObject({
+      threadId: serverThread.id,
+      target: { kind: "host_path", cwd: "/srv/app" },
+    });
+    acknowledgeTerminalOpen(fixture, folderOpen, "/srv/app");
+    const inFolder = await inFolderPromise;
+    expect(inFolder.status).toBe(201);
+    expect(terminalSessionSchema.parse(await readJson(inFolder))).toMatchObject(
+      {
+        threadId: serverThread.id,
+        environmentId: null,
+        hostId: fixture.host.id,
+        initialCwd: "/srv/app",
+      },
+    );
   });
 
   it("opens a terminal after the daemon acknowledges the PTY", async () => {

@@ -752,6 +752,13 @@ export class TerminalSessionLifecycle {
     target: Extract<TerminalCreateTarget, { kind: "thread" }>,
   ): TerminalLaunchTarget {
     const thread = requirePublicThread(this.options.db, target.threadId);
+    if (target.cwd !== undefined && target.hostId === undefined) {
+      throw new ApiError(
+        400,
+        "invalid_request",
+        "A thread terminal takes a folder only with the machine it is on: name hostId with cwd",
+      );
+    }
     if (target.hostId !== undefined) {
       if (target.environmentId !== undefined) {
         throw new ApiError(
@@ -767,7 +774,11 @@ export class TerminalSessionLifecycle {
           `Thread ${thread.id} runs in environment ${thread.environmentId}: its terminals open there, not on a machine it names`,
         );
       }
-      return { kind: "host_path", hostId: target.hostId, cwd: null };
+      return {
+        kind: "host_path",
+        hostId: target.hostId,
+        cwd: target.cwd ?? null,
+      };
     }
     const workEnvironmentIds =
       listWorkEnvironmentIdsByThreadIds(this.options.db, {

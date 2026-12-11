@@ -19,7 +19,7 @@ List and create require exactly one explicit scope:
 
   bb terminal create --thread <thread-id> --command "pnpm dev"
   bb terminal create --thread <thread-id> --environment <environment-id>
-  bb terminal create --thread <thread-id> --machine <id-or-name>
+  bb terminal create --thread <thread-id> --machine <id-or-name> [--cwd <path>]
   bb terminal create --environment <environment-id>
   bb terminal create --machine <id-or-name> [--cwd <path>]   (alias: start)
     --host <id-or-name>                   Alias for --machine
@@ -38,10 +38,13 @@ runs in none, such as one whose agent runs on the bb server, gets it in the
 environment it made or attached (`workEnvironmentIds` in `bb thread show
 <thread-id> --json`). With several, create is refused until --environment beside
 --thread names the one to open the terminal in; --environment beside --thread
-is for create only. Such a thread can instead get a terminal in a machine's
-home directory with --machine beside --thread (create only, no --cwd); the
-terminal still belongs to the thread. The thread's right panel does the same
-when the thread has no environment of any kind.
+is for create only. Such a thread can instead get a terminal on a machine with
+--machine beside --thread, in --cwd when given (the project's folder on that
+machine, for example) and in its home directory otherwise; that is for create
+only, and the terminal still belongs to the thread. The thread's right panel
+opens its terminal in the place picked above the New tab's search: a worktree
+or folder the thread works in, the project's folder on a machine, or a
+machine's home directory.
 
 A terminal runs the machine's own shell: on macOS and Linux, $SHELL, then the
 account's login shell, then zsh, bash, sh; on Windows, PowerShell 7 when `pwsh`

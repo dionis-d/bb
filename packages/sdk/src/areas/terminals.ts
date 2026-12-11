@@ -24,10 +24,12 @@ export interface TerminalThreadScope {
  * environments it opens in: the one the thread runs in, or one it links.
  * Without it the terminal opens in the one the thread runs in, or, for a
  * thread that runs in none, in the one it links; a thread that links several
- * is refused until one is named.
+ * is refused until one is named. A thread that runs in none can instead name
+ * a machine with `hostId`, and a folder on it with `cwd` (its home folder
+ * without one).
  */
 export interface TerminalThreadCreateScope {
-  cwd?: never;
+  cwd?: string;
   environmentId?: string;
   hostId?: string;
   kind: "thread";
@@ -145,14 +147,16 @@ function assertUnambiguousScope(
   switch (scope.kind) {
     case "thread":
       if (
-        "cwd" in scope ||
-        (threadEnvironment === "refused" &&
-          ("environmentId" in scope || "hostId" in scope))
+        threadEnvironment === "refused" &&
+        ("environmentId" in scope || "hostId" in scope || "cwd" in scope)
       ) {
         throw new Error(
-          threadEnvironment === "refused"
-            ? "Thread terminal scope cannot include environment or host selectors."
-            : "Thread terminal scope cannot include a cwd.",
+          "Thread terminal scope cannot include environment or host selectors.",
+        );
+      }
+      if ("cwd" in scope && !("hostId" in scope)) {
+        throw new Error(
+          "Thread terminal scope names a folder only with its machine: pass hostId with cwd.",
         );
       }
       if ("environmentId" in scope && "hostId" in scope) {
@@ -205,6 +209,7 @@ function terminalCreateTarget(
           ? {}
           : { environmentId: scope.environmentId }),
         ...(scope.hostId === undefined ? {} : { hostId: scope.hostId }),
+        ...(scope.cwd === undefined ? {} : { cwd: scope.cwd }),
       };
     case "environment":
       return { kind: "environment", environmentId: scope.environmentId };

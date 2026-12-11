@@ -84,6 +84,7 @@ export const terminalCreateTargetSchema = z.discriminatedUnion("kind", [
        */
       environmentId: z.string().min(1).optional(),
       hostId: z.string().min(1).optional(),
+      cwd: z.string().trim().min(1).optional(),
     })
     .strict(),
   z

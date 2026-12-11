@@ -587,18 +587,11 @@ async function resolveTerminalCreateScope(
     opts.environment === undefined &&
     machine !== undefined
   ) {
-    if (opts.cwd !== undefined) {
-      throw new CliUsageError({
-        code: "invalid_value",
-        hint: null,
-        message:
-          "--thread with --machine opens the terminal in the machine's home directory; it cannot also take --cwd.",
-      });
-    }
     return {
       kind: "thread",
       threadId: opts.thread,
       hostId: await resolveMachineHostId({ serverUrl, target: machine }),
+      ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
     };
   }
   const scope = await resolveTerminalListScope(opts, serverUrl);

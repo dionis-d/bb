@@ -142,6 +142,7 @@ The whole shape of its arguments.
     id: string;
     kind: "terminal";
     target?: {
+      cwd?: string;
       environmentId?: string;
       hostId?: string;
       kind: "thread";
@@ -302,6 +303,7 @@ The whole shape of its arguments.
     id: string;
     kind: "terminal";
     target?: {
+      cwd?: string;
       environmentId?: string;
       hostId?: string;
       kind: "thread";

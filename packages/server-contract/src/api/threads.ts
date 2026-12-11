@@ -670,6 +670,11 @@ export type ThreadResponse = z.infer<typeof threadResponseSchema>;
 export const threadIncludeOptionSchema = z.enum(["environment", "host"]);
 export type ThreadIncludeOption = z.infer<typeof threadIncludeOptionSchema>;
 
+export const threadHostFileQuerySchema = z
+  .object({ hostId: z.string().min(1).optional() })
+  .strict();
+export type ThreadHostFileQuery = z.infer<typeof threadHostFileQuerySchema>;
+
 export const threadGetQuerySchema = z.object({
   include: z
     .string()

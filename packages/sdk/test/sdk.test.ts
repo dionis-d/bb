@@ -1300,6 +1300,38 @@ describe("@bb/sdk", () => {
     expect(queue.requests).toEqual([]);
   });
 
+  it("rejects a thread terminal folder without its machine, and an environment with a machine", async () => {
+    const queue = createFetchQueue([]);
+    const sdk = createBbSdk({
+      transport: createHttpTransport({
+        baseUrl: "http://bb.test",
+        fetch: queue.fetch,
+        runtime: "node",
+      }),
+    });
+
+    expect(() =>
+      sdk.terminals.create({
+        cols: 80,
+        rows: 24,
+        scope: { kind: "thread", threadId: "thr_one", cwd: "/work/app" },
+      }),
+    ).toThrow("pass hostId with cwd");
+    expect(() =>
+      sdk.terminals.create({
+        cols: 80,
+        rows: 24,
+        scope: {
+          kind: "thread",
+          threadId: "thr_one",
+          environmentId: "env_two",
+          hostId: "host_one",
+        },
+      }),
+    ).toThrow("not both");
+    expect(queue.requests).toEqual([]);
+  });
+
   it("normalizes HTTP error responses through the transport", async () => {
     const queue = createFetchQueue([
       {

@@ -256,6 +256,7 @@ import {
   type ThreadSectionMutationResponse,
   type ThreadSectionResponse,
   type ThreadGetQuery,
+  type ThreadHostFileQuery,
   type ThreadCountQuery,
   type ThreadCountResponse,
   type ThreadListQuery,
@@ -395,6 +396,7 @@ import {
   threadEventsQuerySchema,
   threadMessageQuerySchema,
   threadGetQuerySchema,
+  threadHostFileQuerySchema,
   threadCountQuerySchema,
   threadListQuerySchema,
   sidebarBootstrapQuerySchema,
@@ -2132,7 +2134,9 @@ export const publicApiRoutes = {
     hostFile: defineRoute({
       path: "/threads/:id/host-files/:filePath{.+}",
       method: "get",
-      request: noRequest<PathIdAndFilePath>(),
+      request: queryRequest<PathIdAndFilePath, ThreadHostFileQuery>(
+        threadHostFileQuerySchema,
+      ),
       response: binaryResponse<Uint8Array>(),
     }),
     storagePaths: defineRoute({

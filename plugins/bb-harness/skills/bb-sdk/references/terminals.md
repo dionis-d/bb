@@ -265,6 +265,7 @@ Returns: `{ id: string; threadId: string | null; environmentId: string | null; h
 
 ```ts
 {
+  cwd?: string;
   environmentId?: string;
   hostId?: string;
   kind: "thread";

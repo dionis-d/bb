@@ -144,7 +144,7 @@ describe("bb terminal command output", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("opens a terminal for a thread that runs in no environment on the machine it names", async () => {
+  it("opens a terminal for a thread that runs in no environment on the machine it names, in a folder when given", async () => {
     const hosts = vi.fn(async () => [makeHost()]);
     const create = vi.fn(async () => makeTerminalSession());
     stubServerApi({
@@ -164,22 +164,29 @@ describe("bb terminal command output", () => {
     });
 
     create.mockClear();
-    await expect(
-      runCommand(
-        [
-          "terminal",
-          "create",
-          "--thread",
-          "thr-1",
-          "--machine",
-          "laptop",
-          "--cwd",
-          "/tmp",
-        ],
-        register,
-      ),
-    ).rejects.toThrow("process.exit:1");
-    expect(create).not.toHaveBeenCalled();
+    await runCommand(
+      [
+        "terminal",
+        "create",
+        "--thread",
+        "thr-1",
+        "--machine",
+        "laptop",
+        "--cwd",
+        "/srv/app",
+      ],
+      register,
+    );
+    expect(create).toHaveBeenCalledWith({
+      json: expect.objectContaining({
+        target: {
+          kind: "thread",
+          threadId: "thr-1",
+          hostId: "host-1",
+          cwd: "/srv/app",
+        },
+      }),
+    });
   });
 
   it.each([
