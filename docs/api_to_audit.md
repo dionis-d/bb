@@ -4733,7 +4733,7 @@ Requires SDK 0.6.205.
 
 ## `experimental_useThreadPlace` (`@get-bb/plugin-sdk/app`)
 
-Requires SDK 0.6.262.
+Requires SDK 0.6.263.
 
 - **Surface:** `PluginSdkApp.experimental_useThreadPlace(threadId): ExperimentalThreadPlaceState`, `ExperimentalThreadPlaceState` (`{ place, pick }`), `ExperimentalThreadPlace` (`{ id, kind, environmentId, hostId, name, label }`).
 - **Behavior:** the place a thread that runs in no environment works in now: one of the environments it links (`kind: "environment"`, id the environment's id), the project's folder on a machine (`"project-folder"`) or a machine's home folder (`"machine"`), with bb's display `name` and `label` ("Worktree", "Folder" or "Machine"). `pick(placeId)` makes another of the thread's places current for every surface (New tab search and terminal, Diff tab, composer @-mentions, Open in editor, the machine a linked file is read from). `place` is null while bb is reading the places, when the thread view is not mounted, and for a thread that runs in an environment. Picks live in the app session, not on the server. See `docs/places.md`.
