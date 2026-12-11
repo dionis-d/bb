@@ -56,6 +56,10 @@
  * the call's `rawInput` without keeping per-call state; the two arguments
  * are the same event when the call closes.
  *
+ * A dialect can set `compactionCommand` (for example, `/compress`) for bb's
+ * manual compaction action. Ordinary user prompts are passed through verbatim
+ * with respect to this setting. The default maintenance command is `/compact`.
+ *
  * `systemPromptParams` receives bb's instructions and the capabilities the
  * agent advertised in `initialize`, and returns the extra `session/new`
  * params that deliver the instructions as the agent's system prompt, or

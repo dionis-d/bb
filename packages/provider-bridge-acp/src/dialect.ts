@@ -70,6 +70,7 @@ export interface AcpDialect {
     params: unknown,
   ): AcpClientRequestOutcome | undefined;
   maintenance?: AcpMaintenanceDialect;
+  readonly compactionCommand?: string;
   presentModel?(model: AvailableModel): AvailableModel;
   modelSupportFromSessionModels?(
     models: unknown,
